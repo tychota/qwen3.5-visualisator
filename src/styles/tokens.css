@@ -101,17 +101,26 @@
   --color-error: oklch(48% 0.17 28);
   --color-success: oklch(46% 0.11 152);
 
-  /* syntax / role tints — kept very close to ink (oklch hue 248) so code
-   * reads as a single calm block; only kw / fn / cmt vary in lightness. */
-  --color-syn-q: oklch(36% 0.07 248);
-  --color-syn-k: oklch(36% 0.07 248);
-  --color-syn-v: oklch(36% 0.07 248);
-  --color-syn-s: oklch(36% 0.07 248);
-  --color-syn-kw: oklch(45% 0.06 248); /* slightly muted — keywords */
-  --color-syn-fn: oklch(38% 0.08 248); /* near-ink — function names */
-  --color-syn-num: oklch(45% 0.06 248);
-  --color-syn-cmt: oklch(58% 0.03 248); /* faintest — comments */
-  --color-syn-str: oklch(40% 0.06 248);
+  /* syntax / role tints — three site-palette hues only:
+   *   navy (ink) for identifiers / structure
+   *   ochre (accent-ink) for keywords + numbers — the "warm" tokens
+   *   brick (dim) for strings — same hue as engineering callouts so
+   *     literal data values stand out as "measured" content
+   *   ink-faint (italic) for comments
+   * This keeps code visibly highlighted but stays inside the three
+   * project hues — no rainbow. */
+  --color-syn-kw: oklch(38% 0.13 52);   /* keywords · deep ochre */
+  --color-syn-fn: oklch(30% 0.09 248);  /* function names · ink */
+  --color-syn-num: oklch(38% 0.13 52);  /* numerics · deep ochre */
+  --color-syn-str: oklch(45% 0.16 28);  /* strings · brick (= --color-dim) */
+  --color-syn-cmt: oklch(58% 0.03 248); /* comments · ink-faint */
+  /* Q/K/V/S role-tints (transformer attention) — 3 distinct hues so
+   * a reader can trace which projection a tensor belongs to, but all
+   * sit at similar lightness so the code reads as one paragraph. */
+  --color-syn-q: oklch(38% 0.13 52);    /* Q · ochre */
+  --color-syn-k: oklch(40% 0.10 248);   /* K · navy */
+  --color-syn-v: oklch(45% 0.16 28);    /* V · brick */
+  --color-syn-s: oklch(38% 0.08 248);   /* S (score) · ink */
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -150,15 +159,16 @@
   --color-error: oklch(72% 0.16 28);
   --color-success: oklch(74% 0.12 152);
 
-  /* syntax / role tints — kept close to vellum-cream ink, only lightness
-   * varies. Code reads as one calm block on the cyanotype field. */
-  --color-syn-q: oklch(92% 0.018 85);
-  --color-syn-k: oklch(92% 0.018 85);
-  --color-syn-v: oklch(92% 0.018 85);
-  --color-syn-s: oklch(92% 0.018 85);
-  --color-syn-kw: oklch(78% 0.02 85);
-  --color-syn-fn: oklch(88% 0.025 85);
-  --color-syn-num: oklch(82% 0.022 85);
-  --color-syn-cmt: oklch(64% 0.022 85);
-  --color-syn-str: oklch(82% 0.022 85);
+  /* syntax / role tints — same three-hue logic as day theme, but
+   * lifted in lightness/chroma so they read against the cyanotype
+   * navy background. */
+  --color-syn-kw: oklch(80% 0.14 62);   /* keywords · bright ochre */
+  --color-syn-fn: oklch(94% 0.015 85);  /* function names · cream */
+  --color-syn-num: oklch(80% 0.14 62);  /* numerics · bright ochre */
+  --color-syn-str: oklch(76% 0.16 28);  /* strings · brick (= --color-dim) */
+  --color-syn-cmt: oklch(68% 0.02 85);  /* comments · ink-faint */
+  --color-syn-q: oklch(80% 0.14 62);    /* Q · ochre */
+  --color-syn-k: oklch(78% 0.10 248);   /* K · paled navy */
+  --color-syn-v: oklch(76% 0.16 28);    /* V · brick */
+  --color-syn-s: oklch(88% 0.025 85);   /* S (score) · cream-muted */
 }

@@ -1377,51 +1377,130 @@ function DeltaNet() {
         </g>
       ))}
 
-      {/* ── Gated Delta Rule · wide hatched plate ───────────────── */}
+      {/* ── Central state register · a framed "S" tank with a visible
+       * recurrent self-loop, flanked by the δ-rule update written out
+       * as a formula. Reads as "this is a running memory being written
+       * to and read from" rather than the familiar QKᵀ matrix plate
+       * of softmax attention. ────────────────────────────────────── */}
+
+      {/* state tank — tall narrow box on the left */}
       <rect
-        x="20"
-        y="48"
-        width="172"
-        height="18"
-        fill="url(#hatch)"
+        x="22"
+        y="46"
+        width="20"
+        height="22"
+        fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <rect
-        x="44"
-        y="51"
-        width="124"
-        height="12"
-        fill="var(--color-surface)"
-        stroke="none"
+        strokeWidth="1.2"
       />
       <text
-        x="106"
-        y="60.5"
-        fontSize="8"
+        x="32"
+        y="54"
+        fontSize="7"
         textAnchor="middle"
         fontFamily="var(--font-display)"
-        letterSpacing="0.6"
         fontStyle="italic"
         fill="currentColor"
       >
-        Gated δ-rule
+        S
+      </text>
+      <text
+        x="32"
+        y="62"
+        fontSize="4"
+        textAnchor="middle"
+        fontFamily="var(--font-display)"
+        letterSpacing="0.3"
+        fill="currentColor"
+      >
+        STATE
       </text>
 
-      {/* trunk up out of the rule */}
+      {/* recurrent self-loop · arrow from top-right of tank, over the
+       * top, back in at the left — the signature "memory carries" cue */}
+      <path
+        d="M 42 49 Q 52 39 42 46"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1"
+        markerEnd="url(#arr)"
+      />
+
+      {/* δ-rule update plate · formula, not a matrix */}
+      <rect
+        x="50"
+        y="46"
+        width="108"
+        height="22"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+      />
+      <text
+        x="104"
+        y="55"
+        fontSize="5.2"
+        textAnchor="middle"
+        fontFamily="var(--font-display)"
+        letterSpacing="0.3"
+        fill="currentColor"
+      >
+        δ = β · (v − S·k)
+      </text>
+      <text
+        x="104"
+        y="63.8"
+        fontSize="5.2"
+        textAnchor="middle"
+        fontFamily="var(--font-display)"
+        letterSpacing="0.3"
+        fill="currentColor"
+      >
+        S ← exp(g) · S + k·δᵀ
+      </text>
+
+      {/* output extractor box · o = S·q */}
+      <rect
+        x="166"
+        y="46"
+        width="22"
+        height="22"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+      />
+      <text
+        x="177"
+        y="59"
+        fontSize="5.4"
+        textAnchor="middle"
+        fontFamily="var(--font-display)"
+        letterSpacing="0.3"
+        fill="currentColor"
+      >
+        S·q
+      </text>
+
+      {/* state → update → extractor flow arrows */}
+      <line x1="42" y1="57" x2="50" y2="57" stroke="currentColor" strokeWidth="1" markerEnd="url(#arr)" />
+      <line x1="158" y1="57" x2="166" y2="57" stroke="currentColor" strokeWidth="1" markerEnd="url(#arr)" />
+
+      {/* trunk up from the extractor to the norm */}
       <line
-        x1="100"
-        x2="100"
-        y1="48"
+        x1="177"
+        x2="177"
+        y1="46"
         y2="42"
         stroke="currentColor"
         strokeWidth="1.5"
       />
+      <line x1="177" y1="42" x2="118" y2="42" stroke="currentColor" strokeWidth="1.5" />
+      <line x1="118" y1="42" x2="118" y2="40" stroke="currentColor" strokeWidth="1.5" />
 
       {/* ── Norm ────────────────────────────────────────────────── */}
       <rect
-        x="82"
-        y="32"
+        x="100"
+        y="30"
         width="36"
         height="10"
         fill="none"
@@ -1429,8 +1508,8 @@ function DeltaNet() {
         strokeWidth="1"
       />
       <text
-        x="100"
-        y="39.4"
+        x="118"
+        y="37.4"
         fontSize="6"
         textAnchor="middle"
         fontFamily="var(--font-display)"
@@ -1440,39 +1519,39 @@ function DeltaNet() {
         NORM
       </text>
 
-      {/* up to gate */}
+      {/* norm → ⊗ */}
       <line
-        x1="100"
-        x2="100"
-        y1="32"
+        x1="118"
+        x2="118"
+        y1="30"
         y2="22"
         stroke="currentColor"
         strokeWidth="1.5"
       />
 
-      {/* ── Gate ⊗ ─────────────────────────────────────────────── */}
+      {/* ── Gate ⊗ (muxed with σ from the z-path on α/β side) ───── */}
       <circle
-        cx="100"
+        cx="118"
         cy="18"
         r="4"
         fill="var(--color-surface)"
         stroke="currentColor"
         strokeWidth="1.2"
       />
-      <line x1="97.2" x2="102.8" y1="15.2" y2="20.8" stroke="currentColor" strokeWidth="1" />
-      <line x1="97.2" x2="102.8" y1="20.8" y2="15.2" stroke="currentColor" strokeWidth="1" />
+      <line x1="115.2" x2="120.8" y1="15.2" y2="20.8" stroke="currentColor" strokeWidth="1" />
+      <line x1="115.2" x2="120.8" y1="20.8" y2="15.2" stroke="currentColor" strokeWidth="1" />
 
-      {/* output Linear (top trapezoid, narrow side up) */}
-      <line x1="100" x2="100" y1="14" y2="12" stroke="currentColor" strokeWidth="1.5" />
+      {/* output Linear trapezoid · narrow side up */}
+      <line x1="118" x2="118" y1="14" y2="12" stroke="currentColor" strokeWidth="1.5" />
       <path
-        d="M 91 12 L 109 12 L 106 6 L 94 6 Z"
+        d="M 109 12 L 127 12 L 124 6 L 112 6 Z"
         fill="url(#hatch)"
         stroke="currentColor"
         strokeWidth="1"
       />
       <line
-        x1="100"
-        x2="100"
+        x1="118"
+        x2="118"
         y1="6"
         y2="0"
         stroke="currentColor"
@@ -1480,8 +1559,9 @@ function DeltaNet() {
         markerEnd="url(#arr)"
       />
 
-      {/* ── Sigmoid-gated bypass · far right column ─────────────── */}
-      {/* σ token at the bottom-right, just above the input row */}
+      {/* ── Sigmoid z-gate · far-right column, α/β derived, routes
+       * straight into ⊗ above. Dashed to mark it as the gating path,
+       * solid for the main delta-rule data path. ─────────────────── */}
       <circle
         cx="200"
         cy="107"
@@ -1500,9 +1580,8 @@ function DeltaNet() {
       >
         σ
       </text>
-      {/* bypass routing — under the rule, around the right, into the gate */}
       <path
-        d="M 200 103 L 200 18 L 104 18"
+        d="M 200 103 L 200 18 L 122 18"
         fill="none"
         stroke="currentColor"
         strokeWidth="1"
@@ -2282,6 +2361,246 @@ function Sampling() {
   );
 }
 
+/* ─── 11a · Gated attention output ──────────────────────────────────
+ * Schema of the specific polish: q_proj widens to output Q *and* a
+ * gate; after attention, attn_out is multiplied by σ(gate) before
+ * o_proj. This is the distinguishing drawing — NOT a generic "polish"
+ * stamp. */
+
+function GatedOut() {
+  return (
+    <Frame title="Gated attention output">
+      {/* input trunk · x into q_proj */}
+      <line x1="110" x2="110" y1="118" y2="108" stroke="currentColor" strokeWidth="1.5" markerEnd="url(#arr)" />
+
+      {/* q_proj (widened · outputs 2·h·d_head) */}
+      <rect x="50" y="94" width="120" height="12" fill="url(#hatch)" stroke="currentColor" strokeWidth="1.2" />
+      <rect x="56" y="96" width="108" height="8" fill="var(--color-surface)" stroke="none" />
+      <text x="110" y="102.8" fontSize="6" textAnchor="middle" fontFamily="var(--font-display)" letterSpacing="0.5" fill="currentColor">
+        q_proj · 2·h·d_head
+      </text>
+
+      {/* split: left half → Q · right half → gate */}
+      <line x1="80" y1="94" x2="80" y2="82" stroke="currentColor" strokeWidth="1" />
+      <line x1="140" y1="94" x2="140" y2="82" stroke="currentColor" strokeWidth="1" />
+      <text x="80" y="79" fontSize="6" textAnchor="middle" fontFamily="var(--font-display)" fontStyle="italic" fill="currentColor">q</text>
+      <text x="140" y="79" fontSize="6" textAnchor="middle" fontFamily="var(--font-display)" fontStyle="italic" fill="currentColor">gate</text>
+      <line x1="80" y1="80" x2="80" y2="70" stroke="currentColor" strokeWidth="1" />
+      <line x1="140" y1="80" x2="140" y2="70" stroke="currentColor" strokeWidth="1" />
+
+      {/* attn block (left) */}
+      <rect x="60" y="58" width="40" height="12" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <text x="80" y="66.5" fontSize="6" textAnchor="middle" fontFamily="var(--font-display)" letterSpacing="0.5" fill="currentColor">ATTN</text>
+
+      {/* σ circle (right) */}
+      <circle cx="140" cy="64" r="6" fill="var(--color-surface)" stroke="currentColor" strokeWidth="1.2" />
+      <text x="140" y="66.5" fontSize="7" textAnchor="middle" fontFamily="var(--font-display)" fill="currentColor">σ</text>
+
+      {/* converge into ⊗ at centre */}
+      <line x1="80" y1="58" x2="80" y2="46" stroke="currentColor" strokeWidth="1" />
+      <line x1="80" y1="46" x2="104" y2="46" stroke="currentColor" strokeWidth="1" />
+      <line x1="140" y1="58" x2="140" y2="46" stroke="currentColor" strokeWidth="1" />
+      <line x1="140" y1="46" x2="116" y2="46" stroke="currentColor" strokeWidth="1" />
+
+      <circle cx="110" cy="46" r="6" fill="var(--color-surface)" stroke="currentColor" strokeWidth="1.2" />
+      <line x1="106.8" y1="42.8" x2="113.2" y2="49.2" stroke="currentColor" strokeWidth="1" />
+      <line x1="106.8" y1="49.2" x2="113.2" y2="42.8" stroke="currentColor" strokeWidth="1" />
+
+      {/* trunk up to o_proj */}
+      <line x1="110" y1="40" x2="110" y2="32" stroke="currentColor" strokeWidth="1.2" />
+
+      <rect x="80" y="20" width="60" height="12" fill="url(#hatch)" stroke="currentColor" strokeWidth="1.2" />
+      <rect x="86" y="22" width="48" height="8" fill="var(--color-surface)" stroke="none" />
+      <text x="110" y="28.5" fontSize="6" textAnchor="middle" fontFamily="var(--font-display)" letterSpacing="0.5" fill="currentColor">o_proj</text>
+
+      <line x1="110" y1="20" x2="110" y2="6" stroke="currentColor" strokeWidth="1.5" markerEnd="url(#arr)" />
+    </Frame>
+  );
+}
+
+/* ─── 11b · Zero-centred RMSNorm ────────────────────────────────────
+ * Schema: x / RMS(x) scaled by (1 + γ) with γ initialised to 0, so
+ * the norm starts as the identity on its post-RMS direction. The
+ * γ-init stamp on the right is the distinguishing mark. */
+
+function ZRMS() {
+  return (
+    <Frame title="Zero-centred RMSNorm">
+      {/* input trunk */}
+      <line x1="110" x2="110" y1="118" y2="104" stroke="currentColor" strokeWidth="1.5" markerEnd="url(#arr)" />
+
+      {/* branch: x direct up · x also into RMS */}
+      <circle cx="110" cy="92" r="1.8" fill="currentColor" />
+      <line x1="110" y1="92" x2="110" y2="82" stroke="currentColor" strokeWidth="1" />
+      <line x1="110" y1="92" x2="60" y2="92" stroke="currentColor" strokeWidth="1" />
+      <line x1="60" y1="92" x2="60" y2="74" stroke="currentColor" strokeWidth="1" />
+
+      {/* RMS(x) box */}
+      <rect x="40" y="62" width="40" height="12" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <text x="60" y="70.5" fontSize="6" textAnchor="middle" fontFamily="var(--font-display)" letterSpacing="0.4" fill="currentColor">RMS(x)</text>
+
+      {/* RMS output up and across to the divider */}
+      <line x1="60" y1="62" x2="60" y2="50" stroke="currentColor" strokeWidth="1" />
+      <line x1="60" y1="50" x2="101" y2="50" stroke="currentColor" strokeWidth="1" />
+
+      {/* ÷ divider */}
+      <circle cx="110" cy="74" r="7" fill="var(--color-surface)" stroke="currentColor" strokeWidth="1.2" />
+      <line x1="105" y1="74" x2="115" y2="74" stroke="currentColor" strokeWidth="1" />
+      <circle cx="110" cy="70.5" r="1" fill="currentColor" />
+      <circle cx="110" cy="77.5" r="1" fill="currentColor" />
+
+      {/* divider output up */}
+      <line x1="110" y1="67" x2="110" y2="58" stroke="currentColor" strokeWidth="1" />
+
+      {/* × (1 + γ) scale block */}
+      <rect x="84" y="40" width="52" height="16" fill="url(#hatch)" stroke="currentColor" strokeWidth="1.2" />
+      <rect x="90" y="42" width="40" height="12" fill="var(--color-surface)" stroke="none" />
+      <text x="110" y="51" fontSize="8" textAnchor="middle" fontFamily="var(--font-display)" fontStyle="italic" fill="currentColor">
+        × (1 + γ)
+      </text>
+
+      {/* γ init 0 · dashed ticket off to the right */}
+      <rect x="148" y="42" width="48" height="12" fill="none" stroke="currentColor" strokeWidth="0.8" strokeDasharray="2 2" />
+      <text x="172" y="51" fontSize="6" textAnchor="middle" fontFamily="var(--font-display)" letterSpacing="0.4" fill="currentColor" opacity="0.8">
+        γ init 0
+      </text>
+      {/* leader from stamp to the γ */}
+      <line x1="130" y1="48" x2="148" y2="48" stroke="currentColor" strokeWidth="0.6" strokeDasharray="2 2" opacity="0.7" />
+
+      {/* output trunk */}
+      <line x1="110" y1="40" x2="110" y2="6" stroke="currentColor" strokeWidth="1.5" markerEnd="url(#arr)" />
+    </Frame>
+  );
+}
+
+/* ─── 11c · Interleaved M-RoPE ──────────────────────────────────────
+ * Schema: the permutation that distinguishes Qwen3.5 from Qwen2-VL.
+ * Top strip · chunked layout [T T T · H H H · W W W].
+ * Bottom strip · interleaved [T H W T H W T H W].
+ * Same dims, same frequencies — just a reorder. */
+
+function MRoPE() {
+  const cellW = 18;
+  const cellH = 12;
+  const startX = 20;
+  const topY = 38;
+  const botY = 76;
+
+  const chunked = ["T", "T", "T", "H", "H", "H", "W", "W", "W"];
+  const interleaved = ["T", "H", "W", "T", "H", "W", "T", "H", "W"];
+
+  const cellFill = (lab: string) =>
+    lab === "T" ? "none" : lab === "H" ? "url(#hatch)" : "url(#cross)";
+
+  const Cell = ({ x, y, label }: { x: number; y: number; label: string }) => (
+    <g>
+      <rect
+        x={x}
+        y={y}
+        width={cellW}
+        height={cellH}
+        fill={cellFill(label)}
+        stroke="currentColor"
+        strokeWidth="1"
+      />
+      {/* mask hatched fills so the letter stays readable */}
+      {label !== "T" ? (
+        <rect
+          x={x + 2}
+          y={y + 2}
+          width={cellW - 4}
+          height={cellH - 4}
+          fill="var(--color-surface)"
+          stroke="none"
+        />
+      ) : null}
+      <text
+        x={x + cellW / 2}
+        y={y + cellH / 2 + 2.6}
+        fontSize="7"
+        textAnchor="middle"
+        fontFamily="var(--font-display)"
+        fontStyle="italic"
+        fill="currentColor"
+      >
+        {label}
+      </text>
+    </g>
+  );
+
+  return (
+    <Frame title="Interleaved M-RoPE">
+      {/* top strip · chunked (the Qwen2-VL layout, shown for contrast) */}
+      <text
+        x={startX}
+        y={topY - 6}
+        fontSize="5.6"
+        fontFamily="var(--font-display)"
+        letterSpacing="0.6"
+        fill="currentColor"
+        opacity="0.7"
+      >
+        QWEN2-VL · CHUNKED
+      </text>
+      {chunked.map((lab, i) => (
+        <Cell key={`c-${i}`} x={startX + i * cellW} y={topY} label={lab} />
+      ))}
+
+      {/* reshape arrow · dashed, top-to-bottom with a stamped label */}
+      <line
+        x1="110"
+        x2="110"
+        y1={topY + cellH + 3}
+        y2={botY - 3}
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeDasharray="3 2"
+        markerEnd="url(#arr)"
+      />
+      <text
+        x="116"
+        y={(topY + cellH + botY) / 2 + 2}
+        fontSize="5"
+        fontFamily="var(--font-display)"
+        letterSpacing="0.4"
+        fill="currentColor"
+        opacity="0.7"
+      >
+        reshape
+      </text>
+
+      {/* bottom strip · interleaved (the Qwen3.5 layout) */}
+      <text
+        x={startX}
+        y={botY - 6}
+        fontSize="6"
+        fontFamily="var(--font-display)"
+        letterSpacing="0.6"
+        fill="currentColor"
+      >
+        QWEN3.5 · INTERLEAVED
+      </text>
+      {interleaved.map((lab, i) => (
+        <Cell key={`i-${i}`} x={startX + i * cellW} y={botY} label={lab} />
+      ))}
+
+      {/* mrope_section stamp · red italic like a dim callout */}
+      <text
+        x="110"
+        y={botY + cellH + 12}
+        fontSize="6"
+        textAnchor="middle"
+        fontFamily="var(--font-display)"
+        fontStyle="italic"
+        letterSpacing="0.4"
+        fill="var(--color-dim)"
+      >
+        mrope_section = [11, 11, 10]
+      </text>
+    </Frame>
+  );
+}
+
 /* ─── public: look up by id ──────────────────────────────────────── */
 
 const MAP: Record<GlyphId, (p: GlyphProps) => ReactNode> = {
@@ -2296,6 +2615,9 @@ const MAP: Record<GlyphId, (p: GlyphProps) => ReactNode> = {
   deltanet: DeltaNet,
   hybrid: Hybrid,
   polish: Polish,
+  gatedout: GatedOut,
+  zrms: ZRMS,
+  mrope: MRoPE,
   embed: Embed,
   vision: VisionFuse,
   finalnorm: FinalNorm,

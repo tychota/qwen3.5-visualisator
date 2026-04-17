@@ -1,4 +1,5 @@
 import { Glyph } from "./glyphs";
+import { DimensionLine } from "./DimensionLine";
 import type { TextTowerStep } from "../data/textTower";
 
 type PartStageProps = {
@@ -10,9 +11,11 @@ type PartStageProps = {
 
 export function PartStage({ step, selected, onSelect }: PartStageProps) {
   const handle = () => onSelect(step.id);
+  const isRef = step.presence === "baseline-ref";
 
   const ariaLabel =
     `Step ${step.id}. ${step.title}. Introduced ${step.year}. ` +
+    (isRef ? "Baseline reference — not wired in Qwen3.5. " : "") +
     (step.inherits.length
       ? `Inherits from step ${step.inherits.join(", step ")}. `
       : "Baseline. ") +
@@ -24,18 +27,13 @@ export function PartStage({ step, selected, onSelect }: PartStageProps) {
       className={[
         "stage",
         `stage--${step.kind}`,
+        isRef ? "stage--ref" : "",
         selected ? "is-selected" : "",
       ]
         .filter(Boolean)
         .join(" ")}
       data-step={step.id}
     >
-      {/* persistent corner registration tics */}
-      <span className="stage__dot stage__dot--tl" aria-hidden="true" />
-      <span className="stage__dot stage__dot--tr" aria-hidden="true" />
-      <span className="stage__dot stage__dot--bl" aria-hidden="true" />
-      <span className="stage__dot stage__dot--br" aria-hidden="true" />
-
       <button
         type="button"
         className="stage__main"
@@ -48,6 +46,16 @@ export function PartStage({ step, selected, onSelect }: PartStageProps) {
         </div>
 
         <div className="stage__caption">
+          {isRef ? (
+            <span
+              className="stage__presence"
+              aria-label="Baseline reference — not wired in Qwen3.5"
+            >
+              <span className="stage__presence-mark" aria-hidden="true">⌀</span>
+              <span>Baseline ref · not in Qwen3.5</span>
+            </span>
+          ) : null}
+
           <div className="stage__stampline">
             <span className="stage__stamp">
               <span>{step.id}</span>
@@ -60,18 +68,19 @@ export function PartStage({ step, selected, onSelect }: PartStageProps) {
             est. {step.year}
           </div>
 
-          {step.sizing ? (
+          {step.sizing?.detail ? (
             <div className="stage__sizing">
-              {step.sizing.detail ? (
-                <span className="stage__sizing-detail">
-                  {step.sizing.detail}
-                </span>
-              ) : null}
-              {step.sizing.share ? (
-                <span className="stage__sizing-share">
-                  {step.sizing.share}
-                </span>
-              ) : null}
+              <DimensionLine
+                length={240}
+                label={step.sizing.detail}
+                animated={false}
+                className="stage__sizing-dim"
+              />
+              {/* `share` intentionally not rendered on the card · the
+               * card stays to one sizing line to keep the tower scan-
+               * reading clean. `share` content (total-param %, active
+               * fraction, etc.) still lives in the detail panel via
+               * the richer `d.paragraphs` / `sizing` data model. */}
             </div>
           ) : null}
         </div>

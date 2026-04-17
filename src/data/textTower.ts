@@ -26,6 +26,9 @@ export type GlyphId =
   | "deltanet"
   | "hybrid"
   | "polish"
+  | "gatedout"
+  | "zrms"
+  | "mrope"
   | "embed"
   | "vision"
   | "finalnorm"
@@ -34,6 +37,12 @@ export type GlyphId =
   | "sampling";
 
 export type PaperRef = { title: string; url?: string };
+
+/* Whether this step is actually wired in the shipped Qwen3.5 forward pass.
+ *   in-model    — present and active (default; omit the field)
+ *   baseline-ref — documented for lineage, but replaced/superseded in Qwen3.5
+ *                  (e.g. dense SwiGLU FFN, replaced by MoE). Stamped as such. */
+export type StepPresence = "in-model" | "baseline-ref";
 
 export type ArchStep = {
   id: string;
@@ -46,6 +55,7 @@ export type ArchStep = {
   kind: StepKind;
   group: StepGroup;
   lane?: DecoderLane;
+  presence?: StepPresence;
   /* compact quantitative annotation rendered next to the schematic dim line. */
   sizing?: { detail?: string; share?: string };
   glyph: GlyphId;
@@ -296,10 +306,11 @@ export const ARCH_STEPS: ArchStep[] = [
     kind: "edit",
     group: "decoder",
     lane: "ffn",
+    presence: "baseline-ref",
     glyph: "swiglu",
     sizing: {
       detail: "d_ff ≈ 12 288 · gate + up + down",
-      share: "Replaced by MoE in Qwen3.5 — shown as baseline reference",
+      share: "reference only — MoE (step 07) is what ships",
     },
     detail: {
       purpose:
@@ -548,8 +559,7 @@ export const ARCH_STEPS: ArchStep[] = [
     lane: "dispatch",
     glyph: "hybrid",
     sizing: {
-      detail: "≈ 3 : 1 linear : full · per-layer config",
-      share: "Routing only · 0 trainable params",
+      detail: "~3 : 1 linear : full · 0 trainable params",
     },
     detail: {
       purpose:
@@ -578,37 +588,114 @@ export const ARCH_STEPS: ArchStep[] = [
     },
   },
   {
-    id: "11",
-    year: "2025",
-    code: "Q3.5",
-    title: "Qwen3.5 polish",
+    id: "11a",
+    year: "2024 · 2025",
+    code: "GAT",
+    title: "Gated attention output",
     summary:
-      "Three micro-edits: gated attention output, zero-centred RMSNorm, interleaved M-RoPE.",
-    dim: "3 micro-edits",
-    inherits: ["02", "03", "05", "06"],
+      "`q_proj` emits 2× head-dim; half is Q, half is a sigmoid gate applied to attn_output before o_proj.",
+    dim: "σ(gate) ⊙ attn_out",
+    inherits: ["01", "06"],
     kind: "polish",
     group: "decoder",
-    lane: "polish",
-    glyph: "polish",
-    sizing: { detail: "(a) gate doubles q_proj · (b) γ init 0 · (c) interleaved THW" },
+    lane: "full",
+    glyph: "gatedout",
+    sizing: {
+      detail: "q_proj → h · d_head · 2 · gate chunked from Q",
+      share: "≈ +0.5 % params vs plain MHA output",
+    },
     detail: {
       purpose:
-        "Small training-stability and generalisation tweaks specific to the 2025 Qwen line.",
+        "Let the model dim individual heads per token — a cheap, token-wise volume knob on attention output.",
       mechanism:
-        "(a) `q_proj` outputs `num_heads · head_dim · 2` — half is Q, half is a gate. After attention, output is multiplied by `σ(gate)` before `o_proj`. (b) `RMSNorm` scales by `(1 + γ)` with `γ` init 0, so the norm is identity at step 0 rather than fighting an arbitrary `γ = 1`. (c) M-RoPE frequencies are interleaved (`THW·THW·…`) instead of chunked (`TTT·HHH·WWW`), keeping neighbouring dims close.",
+        "`q_proj` is widened so each head produces both a query and a gate of the same shape. After the attention dot-product, the per-head output is multiplied elementwise by `σ(gate)` before the `o_proj` mix. The gate costs one extra projection per token and no attention FLOPs.",
       innovation:
-        "None are breakthroughs alone. Together they're the delta that distinguishes Qwen3.5 from other 2025 frontier MoEs (DeepSeek-V3, Kimi K2, Llama 4).",
+        "Ports the output-gating pattern from SSM / Mamba-family blocks into softmax attention. Same rationale as gating in GLU-style FFNs: multiplicative control without adding a separate parameterised path.",
       prior:
-        "Gated SSM output goes back to Mamba (2023). Zero-centred RMS appeared in Gemma 2. Chunked M-RoPE was the Qwen2-VL / Qwen2.5-VL layout.",
+        "Plain MHA (step 01) had no per-head output gate. Mamba (2023) introduced `z`-gated SSM output. Gemma 2 used logit-soft-capping as a different lever on attention magnitude.",
       formula:
-        "classic RMS:  y = x / RMS(x) · γ        γ init 1\nQwen3.5 RMS:  y = x / RMS(x) · (1 + γ)  γ init 0\n\nM-RoPE  Qwen2-VL:  TTT…HHH…WWW   (chunked)\nM-RoPE  Qwen3.5:    THW THW THW …  (interleaved)",
+        "q, gate = split(q_proj(x), 2, axis=-1)    # half Q, half gate\nattn    = softmax(q · kᵀ / √d) · v\nout     = attn * σ(gate)                  # <— polish\nreturn    o_proj(out)",
       jax:
-        "{kw}def{/kw} {fn}gated_attn_output{/fn}(x, W_q_double, W_o):\n    qg  = x @ W_q_double            {cmt}# (..., h*d*2){/cmt}\n    {q}q{/q}, g = jnp.{fn}split{/fn}(qg, {num}2{/num}, axis=-{num}1{/num})\n    out = {fn}attention{/fn}({q}q{/q}, ...)\n    out = out * jax.nn.{fn}sigmoid{/fn}(g)  {cmt}# polish (a){/cmt}\n    {kw}return{/kw} out @ W_o",
+        "{kw}def{/kw} {fn}gated_attn_output{/fn}(x, {num}W_q_double{/num}, {num}W_o{/num}):\n    qg  = x @ {num}W_q_double{/num}            {cmt}# (..., h*d*2){/cmt}\n    {q}q{/q}, g = jnp.{fn}split{/fn}(qg, {num}2{/num}, axis=-{num}1{/num})\n    out = {fn}attention{/fn}({q}q{/q}, ...)\n    out = out * jax.nn.{fn}sigmoid{/fn}(g)\n    {kw}return{/kw} out @ {num}W_o{/num}",
+      impl: { class: "Qwen3_5MoeAttention.forward", anchor: HF },
+      papers: [
+        { title: "Qwen3.5 release · 2025", url: "https://qwen.ai" },
+        { title: "Gu & Dao · Mamba (z-gated output)", url: "https://arxiv.org/abs/2312.00752" },
+      ],
+    },
+  },
+  {
+    id: "11b",
+    year: "2024 · 2025",
+    code: "ZRM",
+    title: "Zero-centred RMSNorm",
+    summary:
+      "γ inits at 0, norm applies as x/RMS(x) · (1 + γ). Identity at step 0 rather than fighting an arbitrary γ = 1.",
+    dim: "y = x/RMS(x) · (1 + γ)",
+    inherits: ["03"],
+    kind: "polish",
+    group: "decoder",
+    lane: "pre",
+    glyph: "zrms",
+    sizing: {
+      detail: "γ : d_model · init 0 (classic was 1)",
+      share: "same param count as classic RMSNorm",
+    },
+    detail: {
+      purpose:
+        "Keep the residual stream exactly pass-through at initialisation. Training never has to un-learn an arbitrary γ = 1 scaling.",
+      mechanism:
+        "`self.weight` is initialised with `zeros()` instead of `ones()`. The forward pass applies `(1.0 + γ)` rather than `γ`. With γ = 0 at step 0, the norm is the identity on the post-RMS direction; γ drifts away from 0 only as gradients warrant.",
+      innovation:
+        "Tiny change, no extra parameters. Combines with pre-norm placement to give a cleaner residual stream. Observed to marginally improve loss at equal compute in the Gemma 2 → Qwen3.5 era.",
+      prior:
+        "Classic LayerNorm/RMSNorm (Ba 2016, Zhang 2019) init γ = 1. Gemma 2 (2024) was the first mainstream model to flip the init; Qwen3.5 adopts it everywhere the stack uses RMSNorm.",
+      formula:
+        "classic RMS:   y = x / RMS(x) · γ        γ init 1\nQwen3.5 RMS:   y = x / RMS(x) · (1 + γ)  γ init 0",
+      jax:
+        "{kw}def{/kw} {fn}rms_zero_centred{/fn}(x, gamma, eps={num}1e-6{/num}):\n    {cmt}# gamma init zeros(d_model){/cmt}\n    rms = jnp.{fn}sqrt{/fn}((x ** {num}2{/num}).mean(-{num}1{/num}, keepdims={kw}True{/kw}) + eps)\n    {kw}return{/kw} x / rms * ({num}1.0{/num} + gamma)",
+      impl: { class: "Qwen3_5MoeRMSNorm", anchor: HF },
+      papers: [
+        { title: "Gemma 2 · Google", url: "https://arxiv.org/abs/2408.00118" },
+      ],
+    },
+  },
+  {
+    id: "11c",
+    year: "2025",
+    code: "IMR",
+    title: "Interleaved M-RoPE",
+    summary:
+      "Frequency layout is [THW·THW·THW…] instead of chunked [TTT…HHH…WWW]. Neighbouring dims sit close across modalities.",
+    dim: "mrope_section = [11, 11, 10]",
+    inherits: ["02"],
+    kind: "polish",
+    group: "decoder",
+    lane: "full",
+    glyph: "mrope",
+    sizing: {
+      detail: "section [11,11,10] · interleaved per-dim",
+      share: "no params · reshape of RoPE output",
+    },
+    detail: {
+      purpose:
+        "Keep temporally and spatially adjacent rotary frequencies adjacent in the head dimension, so attention sees a smoother modality interleave instead of three separate frequency blocks.",
+      mechanism:
+        "`Qwen3_5MoeTextRotaryEmbedding` keeps the T axis as the base and, for each T slot, overwrites strided positions with H and W frequencies. The stride is 3, and `mrope_section = [11, 11, 10]` tells the kernel how many dims each modality owns. The output tensor reads `[T H W T H W T H W …]` rather than `[TTT…HHH…WWW]`.",
+      innovation:
+        "Same number of rotary dims, same frequencies — just a permutation. Empirically helps the model transfer spatial/temporal priors across modalities without touching attention.",
+      prior:
+        "Qwen2-VL / Qwen2.5-VL used the chunked layout (all T dims first, then all H, then all W). Chunking was simpler to implement but put related frequencies far apart in head-dim.",
+      formula:
+        "Qwen2-VL:   [T₀ T₁ … T₁₀   H₀ H₁ … H₁₀   W₀ W₁ … W₉]\nQwen3.5:    [T₀ H₀ W₀   T₁ H₁ W₁   T₂ H₂ W₂ …]",
+      jax:
+        "{kw}def{/kw} {fn}interleave_mrope{/fn}(freqs, section):\n    {cmt}# freqs: (3, ..., d_head/2){/cmt}\n    t = freqs[{num}0{/num}]\n    {kw}for{/kw} dim, offset {kw}in{/kw} {fn}enumerate{/fn}(({num}1{/num}, {num}2{/num}), start={num}1{/num}):\n        length = section[dim] * {num}3{/num}\n        idx    = {fn}slice{/fn}(offset, length, {num}3{/num})\n        t = t.at[..., idx].{fn}set{/fn}(freqs[dim, ..., idx])\n    {kw}return{/kw} t",
       impl: {
-        class: "Qwen3_5MoeAttention · Qwen3_5MoeRMSNorm · apply_interleaved_mrope",
+        class: "Qwen3_5MoeTextRotaryEmbedding.apply_interleaved_mrope",
         anchor: HF,
       },
       papers: [
+        { title: "Qwen2-VL · Enhanced Perception (chunked M-RoPE)", url: "https://arxiv.org/abs/2409.12191" },
         { title: "Qwen3.5 release · 2025", url: "https://qwen.ai" },
       ],
     },
@@ -623,7 +710,7 @@ export const ARCH_STEPS: ArchStep[] = [
     summary:
       "One last zero-centred RMSNorm on the residual stream before the LM head.",
     dim: "d_model → d_model",
-    inherits: ["03", "11"],
+    inherits: ["03", "11b"],
     kind: "system",
     group: "head",
     glyph: "finalnorm",

@@ -87,10 +87,26 @@
   padding: 0 var(--space-sm);
   background: var(--color-surface);
   color: var(--color-dim);
-  line-height: 1;
+  line-height: 1.25;
   opacity: 0;
+  /* Absolute-positioned children with left:50% and no explicit width
+   * shrink-to-fit against "containing block minus left" — which at
+   * left:50% is half the parent width. width: max-content sizes the
+   * label to its natural single-line width; max-width caps it so very
+   * long engineering specs wrap onto 2–3 lines instead of overflowing
+   * the card. text-align centres the wrapped lines under the axis. */
+  width: max-content;
+  max-width: 240px;
+  text-align: center;
+  /* break only at <wbr> insertions between clauses; never split a
+   * clause across lines (`white-space: nowrap` on each clause) */
+  word-break: normal;
+  overflow-wrap: normal;
   animation: dim-fade var(--dur-fast) var(--ease-drafting)
     calc(var(--dur-slow) - var(--dur-fast)) forwards;
+}
+.dim__clause {
+  white-space: nowrap;
 }
 
 .dim--vertical .dim__label {
@@ -157,8 +173,8 @@
 
 .code {
   font-family: var(--font-body);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
+  font-size: var(--fs-micro);
+  line-height: 1.45;
   background: var(--color-surface-sunken);
   border: var(--rule-hair) solid var(--color-rule-soft);
   padding: var(--space-md) var(--space-lg);
@@ -181,9 +197,11 @@
 }
 .tok-kw {
   color: var(--color-syn-kw);
+  font-weight: 600;
 }
 .tok-fn {
   color: var(--color-syn-fn);
+  font-weight: 600;
 }
 .tok-num {
   color: var(--color-syn-num);

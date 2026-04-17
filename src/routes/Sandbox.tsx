@@ -1,6 +1,7 @@
 import { useTheme, type Theme } from "../theme/ThemeProvider";
 import { Stamp } from "../components/Stamp";
 import { DimensionLine } from "../components/DimensionLine";
+import { ThemeToggle } from "../components/ThemeToggle";
 import "./Sandbox.css";
 
 const OPPOSITE: Record<Theme, Theme> = { paper: "print", print: "paper" };
@@ -42,42 +43,40 @@ const SPACES = [
 ] as const;
 
 export function Sandbox() {
-  const { theme, toggle } = useTheme();
+  const { theme } = useTheme();
 
   return (
-    <div className="sheet">
-      {/* ─── drafting-sheet header ───────────────────────────────── */}
-      <header className="sheet__header">
-        <div className="sheet__title">
+    <div className="tower-sheet">
+      <span className="sheet-mark sheet-mark--tl" aria-hidden="true" />
+      <span className="sheet-mark sheet-mark--tr" aria-hidden="true" />
+      <span className="sheet-mark sheet-mark--bl" aria-hidden="true" />
+      <span className="sheet-mark sheet-mark--br" aria-hidden="true" />
+
+      <header className="tower-head">
+        <div className="tower-head__left">
           <Stamp variant="solid" size="sm">
-            Sheet · DS-01
+            Sheet DS-01 · Design system
           </Stamp>
-          <h1 className="sheet__h1">
-            Qwen3.5 <span aria-hidden="true">/</span>{" "}
-            <span className="sheet__h1-sub">Architecture walkthrough</span>
+          <h1 className="tower-head__title">
+            Primitives and tokens for qwen3.5-visualisator.
           </h1>
-          <p className="sheet__caption">
-            Design system · primitives and tokens · rev. 0.1
+          <p className="tower-head__lede">
+            Swatches, type scale, spacing, stamps, rules, and the dimension
+            line. Everything the architecture sheet (ARCH-01) is drawn from.
           </p>
         </div>
-        <div className="sheet__nav">
+        <nav className="tower-head__nav" aria-label="sections">
           <a
             href="#/"
-            className="theme-toggle theme-toggle--link"
-            aria-label="Return to text tower assembly"
+            className="theme-toggle theme-toggle--compact"
+            aria-label="Return to the architecture sheet"
+            title="ARCH-01 · whole-model assembly"
           >
-            ← TXT-01
+            <span aria-hidden="true">←</span>
+            <span>ARCH-01</span>
           </a>
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={toggle}
-            aria-label={`Switch to ${OPPOSITE[theme]} theme`}
-          >
-            <span aria-hidden="true" className="theme-toggle__dot" />
-            <span>theme · {theme}</span>
-          </button>
-        </div>
+          <ThemeToggle />
+        </nav>
       </header>
 
       {/* ─── 01 · Palette ────────────────────────────────────────── */}
@@ -379,9 +378,8 @@ k = rmsnorm(k)        // bounds |q·k| → stable logits`}
         </div>
       </Section>
 
-      {/* ─── footer · drafting title block ───────────────────────── */}
-      <footer className="sheet__footer">
-        <div className="title-block">
+      <footer className="tower-foot">
+        <div className="title-block title-block--wide">
           <div className="title-block__field">
             <span className="title-block__key">Project</span>
             <span className="title-block__value">qwen3.5-visualisator</span>
@@ -391,12 +389,25 @@ k = rmsnorm(k)        // bounds |q·k| → stable logits`}
             <span className="title-block__value">DS-01</span>
           </div>
           <div className="title-block__field">
-            <span className="title-block__key">Rev</span>
-            <span className="title-block__value">0.1</span>
+            <span className="title-block__key">Title</span>
+            <span className="title-block__value">Design system</span>
           </div>
           <div className="title-block__field">
-            <span className="title-block__key">Scale</span>
-            <span className="title-block__value">1 : 1</span>
+            <span className="title-block__key">Drawn by</span>
+            <span className="title-block__value">
+              <a
+                href="https://github.com/tychota"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="title-block__link"
+              >
+                @tychota ↗
+              </a>
+            </span>
+          </div>
+          <div className="title-block__field">
+            <span className="title-block__key">Rev</span>
+            <span className="title-block__value">0.3</span>
           </div>
           <div className="title-block__field">
             <span className="title-block__key">Date</span>

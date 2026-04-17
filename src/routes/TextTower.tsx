@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useTheme, type Theme } from "../theme/ThemeProvider";
 import {
   ARCH_STEPS,
   type ArchStep,
@@ -9,9 +8,8 @@ import {
 import { PartStage } from "../components/PartStage";
 import { DetailPanel } from "../components/DetailPanel";
 import { Stamp } from "../components/Stamp";
+import { ThemeToggle } from "../components/ThemeToggle";
 import "./TextTower.css";
-
-const OPPOSITE: Record<Theme, Theme> = { paper: "print", print: "paper" };
 
 const GROUP_META: Record<
   StepGroup,
@@ -43,8 +41,17 @@ function readHashStep(): string | null {
   return m ? m[1] : null;
 }
 
+/* Write the selection back to the URL hash so the page is shareable.
+ * `history.replaceState` keeps the browser back-button free of the
+ * click-by-click trail — users reserve back for actual navigation. */
+function writeHashStep(id: string | null): void {
+  if (typeof window === "undefined") return;
+  const next = id ? `#step-${id}` : "#";
+  if (window.location.hash === next) return;
+  window.history.replaceState(null, "", next);
+}
+
 export function TextTower() {
-  const { theme, toggle } = useTheme();
   const [selected, setSelected] = useState<string | null>(readHashStep);
 
   useEffect(() => {
@@ -54,10 +61,44 @@ export function TextTower() {
   }, []);
 
   const onSelect = useCallback((id: string) => {
-    setSelected((cur) => (cur === id ? null : id));
+    setSelected((cur) => {
+      const next = cur === id ? null : id;
+      writeHashStep(next);
+      return next;
+    });
   }, []);
-  const selectOnly = useCallback((id: string) => setSelected(id), []);
-  const close = useCallback(() => setSelected(null), []);
+  const selectOnly = useCallback((id: string) => {
+    writeHashStep(id);
+    setSelected(id);
+  }, []);
+  const close = useCallback(() => {
+    writeHashStep(null);
+    setSelected(null);
+  }, []);
+
+  /* Keyboard navigation along the tower.
+   *   ArrowDown / ArrowUp  — move selection by one step (wraps at ends)
+   *   Enter / Space        — re-select current (no-op if nothing selected)
+   *   Escape is handled inside DetailPanel.
+   * Disabled when focus is inside a text input so "/" search etc. don't
+   * collide once implemented. */
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tgt = e.target as HTMLElement | null;
+      if (tgt && /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName)) return;
+      if (tgt?.isContentEditable) return;
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      const ids = ARCH_STEPS.map((s) => s.id);
+      if (!ids.length) return;
+      const idx = selected ? ids.indexOf(selected) : -1;
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      const nextIdx = idx < 0 ? (step > 0 ? 0 : ids.length - 1) : (idx + step + ids.length) % ids.length;
+      selectOnly(ids[nextIdx]);
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [selected, selectOnly]);
 
   const selectedStep = useMemo<ArchStep | null>(
     () => ARCH_STEPS.find((s) => s.id === selected) ?? null,
@@ -120,15 +161,10 @@ export function TextTower() {
     </div>
   );
 
-  const SubGap = () => (
-    <div className="tower__gap" aria-hidden="true">
-      <span className="tower__spine tower__spine--short" />
-      <span className="tower__arrow">▼</span>
-      <span className="tower__spine tower__spine--short" />
-    </div>
-  );
+  const SubGap = () => <FlowArrow length={44} />;
 
   return (
+    <>
     <div className={`tower-sheet ${selectedStep ? "has-detail" : ""}`}>
       <span className="sheet-mark sheet-mark--tl" aria-hidden="true" />
       <span className="sheet-mark sheet-mark--tr" aria-hidden="true" />
@@ -152,16 +188,7 @@ export function TextTower() {
           </p>
         </div>
         <nav className="tower-head__nav" aria-label="sections">
-          <button
-            type="button"
-            className="theme-toggle theme-toggle--compact"
-            onClick={toggle}
-            aria-label={`Switch to ${OPPOSITE[theme]} theme`}
-            title={`Switch to ${OPPOSITE[theme]} theme`}
-          >
-            <ThemeIcon theme={theme} />
-            <span>{theme === "paper" ? "paper · day" : "print · night"}</span>
-          </button>
+          <ThemeToggle />
         </nav>
       </header>
 
@@ -197,8 +224,8 @@ export function TextTower() {
 
       <section className="tower" aria-label="Qwen3.5 architecture assembly">
         <div className="tower__cap tower__cap--start" aria-hidden="true">
-          <span className="tower__cap-tag">▼ tokenised input + pixels</span>
-          <span className="tower__spine tower__spine--long" />
+          <span className="tower__cap-tag">tokenised input + pixels</span>
+          <FlowArrow length={48} />
         </div>
 
         {groups.map((g, gi) => {
@@ -233,92 +260,81 @@ export function TextTower() {
                     {GROUP_META[g.key].title}
                   </h2>
                   <p className="group__lede">{GROUP_META[g.key].lede}</p>
-                  <span className="group__rule" aria-hidden="true" />
                 </header>
 
                 {g.key === "decoder" ? (
                   <div className="decoder-flow">
-                    {/* PRE-NORM band */}
-                    <SubBand title="Pre-norm · common" code="LANE · A">
-                      {decoderLanes.pre.map((s, i) => (
-                        <div key={s.id}>
-                          {renderStage(s)}
-                          {i < decoderLanes.pre.length - 1 ? <SubGap /> : null}
-                        </div>
-                      ))}
-                    </SubBand>
-
-                    <DivergeArm label="diverge · pick mixer per layer" />
-
-                    {/* DIVERGE: linear vs full */}
-                    <div className="decoder-diverge">
-                      <SubBand
-                        title="Linear-attention lane"
-                        code="LANE · B1"
-                        accent
-                      >
-                        {decoderLanes.linear.map((s, i) => (
+                    {/* ── ATTENTION SUB-BLOCK · residual wraps norm + mixer ── */}
+                    <ResidualBlock label="residual · attn" variant="attn">
+                      <SubBand title="Pre-norm · common" code="LANE · A">
+                        {decoderLanes.pre.map((s, i) => (
                           <div key={s.id}>
                             {renderStage(s)}
-                            {i < decoderLanes.linear.length - 1 ? (
-                              <SubGap />
-                            ) : null}
+                            {i < decoderLanes.pre.length - 1 ? <SubGap /> : null}
                           </div>
                         ))}
                       </SubBand>
-                      <SubBand
-                        title="Full-attention lane"
-                        code="LANE · B2"
-                        accent
-                      >
-                        {decoderLanes.full.map((s, i) => (
-                          <div key={s.id}>
-                            {renderStage(s)}
-                            {i < decoderLanes.full.length - 1 ? (
-                              <SubGap />
-                            ) : null}
-                          </div>
-                        ))}
-                      </SubBand>
-                    </div>
 
-                    <DivergeArm label="converge · per-layer dispatch" merge />
+                      <FlowFork kind="split" />
 
-                    {/* CONVERGE */}
-                    <SubBand title="Hybrid dispatch" code="LANE · C">
-                      {decoderLanes.dispatch.map((s, i) => (
-                        <div key={s.id}>
-                          {renderStage(s)}
-                          {i < decoderLanes.dispatch.length - 1 ? (
-                            <SubGap />
-                          ) : null}
-                        </div>
-                      ))}
-                    </SubBand>
-
-                    <DivergeArm label="↓ residual · then FFN branch" />
-
-                    {/* FFN / MoE branch */}
-                    <SubBand title="MoE · feed-forward branch" code="LANE · D">
-                      {decoderLanes.ffn.map((s, i) => (
-                        <div key={s.id}>
-                          {renderStage(s)}
-                          {i < decoderLanes.ffn.length - 1 ? <SubGap /> : null}
-                        </div>
-                      ))}
-                    </SubBand>
-
-                    {decoderLanes.polish.length ? (
-                      <>
-                        <DivergeArm label="cross-cutting · 2025 polish" />
+                      {/* DIVERGE: linear vs full */}
+                      <div className="decoder-diverge">
                         <SubBand
-                          title="Qwen3.5 polish"
-                          code="LANE · E"
+                          title="Linear-attention lane"
+                          code="LANE · B1"
+                          accent
                         >
-                          {decoderLanes.polish.map(renderStage)}
+                          {decoderLanes.linear.map((s, i) => (
+                            <div key={s.id}>
+                              {renderStage(s)}
+                              {i < decoderLanes.linear.length - 1 ? (
+                                <SubGap />
+                              ) : null}
+                            </div>
+                          ))}
                         </SubBand>
-                      </>
-                    ) : null}
+                        <SubBand
+                          title="Full-attention lane"
+                          code="LANE · B2"
+                          accent
+                        >
+                          {decoderLanes.full.map((s, i) => (
+                            <div key={s.id}>
+                              {renderStage(s)}
+                              {i < decoderLanes.full.length - 1 ? (
+                                <SubGap />
+                              ) : null}
+                            </div>
+                          ))}
+                        </SubBand>
+                      </div>
+
+                      <FlowFork kind="merge" />
+
+                      {/* CONVERGE */}
+                      <SubBand title="Per-layer dispatch" code="LANE · C">
+                        {decoderLanes.dispatch.map((s, i) => (
+                          <div key={s.id}>
+                            {renderStage(s)}
+                            {i < decoderLanes.dispatch.length - 1 ? (
+                              <SubGap />
+                            ) : null}
+                          </div>
+                        ))}
+                      </SubBand>
+                    </ResidualBlock>
+
+                    {/* ── FFN SUB-BLOCK · second residual wraps post-norm + MoE ── */}
+                    <ResidualBlock label="residual · ffn" variant="ffn">
+                      <SubBand title="MoE · feed-forward branch" code="LANE · D">
+                        {decoderLanes.ffn.map((s, i) => (
+                          <div key={s.id}>
+                            {renderStage(s)}
+                            {i < decoderLanes.ffn.length - 1 ? <SubGap /> : null}
+                          </div>
+                        ))}
+                      </SubBand>
+                    </ResidualBlock>
                   </div>
                 ) : (
                   g.steps.map((step, i) => {
@@ -338,15 +354,14 @@ export function TextTower() {
                 )}
               </div>
 
-              {/* inter-group transition · arrow + target-group stamp */}
+              {/* inter-group transition · proper SVG arrow + target-group stamp */}
               {nextGroupKey ? (
                 <div className="group-flow" aria-hidden="true">
-                  <span className="tower__spine tower__spine--long" />
+                  <FlowArrow length={72} />
                   <span className="group-flow__tag">
-                    <span className="group-flow__arrow">▼</span>
-                    <span>→ {GROUP_META[nextGroupKey].title}</span>
+                    → {GROUP_META[nextGroupKey].title}
                   </span>
-                  <span className="tower__spine tower__spine--long" />
+                  <FlowArrow length={72} />
                 </div>
               ) : null}
             </div>
@@ -354,31 +369,12 @@ export function TextTower() {
         })}
 
         <div className="tower__cap tower__cap--end" aria-hidden="true">
-          <span className="tower__spine tower__spine--long" />
-          <span className="tower__cap-tag">▼ sampled token</span>
+          <FlowArrow length={48} />
+          <span className="tower__cap-tag">sampled token</span>
         </div>
       </section>
 
       <footer className="tower-foot">
-        <p className="tower-foot__credit">
-          Inspiration{" "}
-          <a
-            href="https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison"
-            target="_blank"
-            rel="noreferrer noopener"
-            className="tower-meta__link"
-          >
-            Sebastian Raschka · The Big LLM Architecture Comparison ↗
-          </a>
-          {" · "}cross-checked against the HuggingFace transformers port.
-          {" · "}Drafted with Claude 4.7 (Opus){" · "}methodology{" "}
-          <a
-            href="#/sandbox"
-            className="tower-meta__link"
-          >
-            Impeccable (DS-01) ↗
-          </a>
-        </p>
         <div className="title-block title-block--wide">
           <div className="title-block__field">
             <span className="title-block__key">Project</span>
@@ -433,6 +429,36 @@ export function TextTower() {
         onSelect={selectOnly}
       />
     </div>
+
+    {/* Credit line · deliberately OUTSIDE the sheet, beneath the
+     * registration corner marks, set in dim ink so it reads as
+     * margin notation rather than part of the drawing. */}
+    <p className="sheet-credit">
+      Inspiration{" "}
+      <a
+        href="https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison"
+        target="_blank"
+        rel="noreferrer noopener"
+        className="sheet-credit__link"
+      >
+        Sebastian Raschka · The Big LLM Architecture Comparison ↗
+      </a>
+      {" · "}cross-checked against the HuggingFace transformers port.
+      {" · "}Drafted with Claude 4.7 (Opus){" · "}methodology{" "}
+      <a
+        href="https://impeccable.style/"
+        target="_blank"
+        rel="noreferrer noopener"
+        className="sheet-credit__link"
+      >
+        Impeccable ↗
+      </a>
+      {" · "}design system{" "}
+      <a href="#/sandbox" className="sheet-credit__link">
+        DS-01 ↗
+      </a>
+    </p>
+    </>
   );
 }
 
@@ -452,10 +478,6 @@ function SubBand({
       className={`subband ${accent ? "subband--accent" : ""}`}
       aria-label={title}
     >
-      <span className="subband__mark subband__mark--tl" aria-hidden="true" />
-      <span className="subband__mark subband__mark--tr" aria-hidden="true" />
-      <span className="subband__mark subband__mark--bl" aria-hidden="true" />
-      <span className="subband__mark subband__mark--br" aria-hidden="true" />
       <header className="subband__head">
         <span className="subband__code">{code}</span>
         <span className="subband__rule" aria-hidden="true" />
@@ -466,75 +488,150 @@ function SubBand({
   );
 }
 
-function ThemeIcon({ theme }: { theme: Theme }) {
-  // Sun for paper (day) · crescent for print (night). Tiny, line-only,
-  // matches the drafting stroke weight of the rest of the sheet.
-  if (theme === "paper") {
-    return (
-      <svg
-        className="theme-toggle__icon"
-        viewBox="0 0 16 16"
-        width="12"
-        height="12"
-        aria-hidden="true"
-      >
-        <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="1.2" />
-        {Array.from({ length: 8 }).map((_, i) => {
-          const a = (i * Math.PI) / 4;
-          const x1 = 8 + Math.cos(a) * 5;
-          const y1 = 8 + Math.sin(a) * 5;
-          const x2 = 8 + Math.cos(a) * 7;
-          const y2 = 8 + Math.sin(a) * 7;
-          return (
-            <line
-              key={i}
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
-              stroke="currentColor"
-              strokeWidth="1.2"
-              strokeLinecap="round"
-            />
-          );
-        })}
-      </svg>
-    );
-  }
+/* FlowArrow · vertical SVG arrow, rendered as a single continuous
+ * stroke with a filled triangular head. Replaces the ASCII ▼ that left
+ * a visible gap between the spine and the glyph and looked like a font
+ * character rather than a drafted arrow. `length` is the full vertical
+ * extent in px; the shaft runs to `length - 10` and the head fills the
+ * last 10 px. */
+function FlowArrow({ length = 48 }: { length?: number }) {
+  const head = 10;
+  const shaftEnd = length - head;
   return (
     <svg
-      className="theme-toggle__icon"
-      viewBox="0 0 16 16"
-      width="12"
-      height="12"
+      className="flow-arrow"
+      width="14"
+      height={length}
+      viewBox={`0 0 14 ${length}`}
       aria-hidden="true"
     >
-      <path
-        d="M11.5 10.5 A 5 5 0 1 1 7 3 a 4 4 0 0 0 4.5 7.5 z"
-        fill="currentColor"
+      <line
+        x1="7"
+        y1="0"
+        x2="7"
+        y2={shaftEnd}
         stroke="currentColor"
-        strokeWidth="0.8"
-        strokeLinejoin="round"
+        strokeWidth="2"
+      />
+      <polygon
+        points={`2,${shaftEnd} 12,${shaftEnd} 7,${length}`}
+        fill="currentColor"
+        stroke="none"
       />
     </svg>
   );
 }
 
-function DivergeArm({
+/* FlowFork · real Y-fork geometry (SVG) for the mixer split / merge.
+ *
+ * `split`:  ─┬──  incoming spine down, splits to two outputs at 25%/75%.
+ * `merge`:  two inputs at 25%/75% converge onto one spine going down.
+ *
+ * SVG uses `preserveAspectRatio="none"` so the horizontal axis stretches
+ * with the decoder-diverge grid; the vertical is fixed (48px) via the
+ * CSS `.flow-fork` height. Strokes are drawn at rule-strong weight to
+ * match the new bold spine elsewhere in the tower. */
+function FlowFork({ kind }: { kind: "split" | "merge" }) {
+  /* viewBox X runs 0..100, Y runs 0..48. L / R column centres are 25 / 75.
+   *
+   * Split  — one incoming spine fans out to two lanes (linear OR full
+   *          attention — a selection, not an arithmetic operation).
+   * Merge  — two lanes converge on one spine (per-layer dispatch picks
+   *          whichever lane this layer is). NOT a sum. The residual ⊕
+   *          lives on the main spine below the sub-block, not here. */
+  const paths =
+    kind === "split"
+      ? [
+          "M50 0 V18",        // incoming spine
+          "M25 18 H75",       // distributor bar
+          "M25 18 V44",       // left drop
+          "M75 18 V44",       // right drop
+        ]
+      : [
+          "M25 0 V26",        // left rise
+          "M75 0 V26",        // right rise
+          "M25 26 H75",       // collector bar (continuous — dispatch, not sum)
+          "M50 26 V48",       // outgoing spine
+        ];
+
+  const arrowY = kind === "split" ? 44 : 48;
+  const arrowXs = kind === "split" ? [25, 75] : [50];
+
+  return (
+    <div className={`flow-fork flow-fork--${kind}`} aria-hidden="true">
+      <svg
+        className="flow-fork__svg"
+        viewBox="0 0 100 48"
+        preserveAspectRatio="none"
+      >
+        {paths.map((d, i) => (
+          <path key={i} d={d} />
+        ))}
+        {arrowXs.map((x) => (
+          <polygon
+            key={x}
+            className="flow-fork__arrow"
+            points={`${x - 3},${arrowY - 6} ${x + 3},${arrowY - 6} ${x},${arrowY}`}
+          />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+/* ResidualBlock · visual bracket for the skip-connection wrapping a
+ * decoder sub-block. Matches `Qwen3_5MoeDecoderLayer.forward`:
+ *
+ *   residual = x
+ *   x = f(norm(x))        ← wrapped body
+ *   x = residual + x      ← the ⊕ below, on the main spine
+ *
+ * Layout:
+ *   ├──────┐              ← pickup (top-right corner)
+ *   │  body │
+ *   │      │              ← residual runs parallel on the right
+ *   │      │
+ *   ▼      │
+ *  (⊕)◀────┘              ← join on the main spine (bottom)
+ *   │
+ *
+ * The ⊕ sits on the central flow axis (not on the bracket corner) so
+ * the arithmetic "residual + body" lands exactly where the main flow
+ * continues. Label floats as a vertical stamp in the right gutter. */
+function ResidualBlock({
   label,
-  merge = false,
+  variant,
+  children,
 }: {
   label: string;
-  merge?: boolean;
+  variant: "attn" | "ffn";
+  children: React.ReactNode;
 }) {
   return (
-    <div
-      className={`diverge ${merge ? "diverge--merge" : "diverge--split"}`}
-      aria-hidden="true"
-    >
-      <span className="diverge__spine" />
-      <span className="diverge__tag">{label}</span>
-      <span className="diverge__spine" />
+    <div className={`residual-block residual-block--${variant}`}>
+      <div className="residual-block__body">{children}</div>
+      <div className="residual-flank" aria-hidden="true">
+        <span className="residual-flank__pickup" />
+        <span className="residual-flank__right" />
+        <span className="residual-flank__label">{label}</span>
+      </div>
+      <div className="residual-join" aria-hidden="true">
+        {/* short stub above ⊕ on the main spine */}
+        <span className="residual-join__stub residual-join__stub--top" />
+        {/* horizontal return line from the flank vertical into ⊕ —
+         * solid, rule-strong, same ink as the main spine */}
+        <span className="residual-join__return" />
+        {/* short stub below ⊕ continuing the spine */}
+        <span className="residual-join__stub residual-join__stub--bot" />
+        {/* ⊕ node · plus-in-circle on the main spine */}
+        <span className="residual-join__sum">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10.5" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+            <line x1="12" y1="5" x2="12" y2="19" />
+          </svg>
+        </span>
+      </div>
     </div>
   );
 }

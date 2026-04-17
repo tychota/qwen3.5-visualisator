@@ -1,4 +1,29 @@
-import { useId } from "react";
+import { Fragment, useId } from "react";
+
+/* Engineering dim labels are clause-chained with " · " (e.g.
+ * "STATE D_K × D_V · O(N) COMPUTE · O(1) MEMORY / TOKEN"). When a
+ * label is too wide for its axis, we want it to wrap *at the bullet
+ * separators*, not in the middle of an identifier. Splitting on " · "
+ * and joining with `<wbr>` gives the browser an explicit soft-break
+ * point only at those bullets — clauses stay intact, lines break
+ * cleanly. */
+function renderLabel(label: string) {
+  const parts = label.split(" · ");
+  if (parts.length === 1) return label;
+  /* The bullets are dropped: when the label fits on one line the
+   * clauses are joined with a single space (still readable as one
+   * line); when it wraps, the line break itself becomes the
+   * separator, which is cleaner than a leading "·" on each new row. */
+  return parts.map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 ? <wbr /> : null}
+      <span className="dim__clause">
+        {part}
+        {i < parts.length - 1 ? " " : ""}
+      </span>
+    </Fragment>
+  ));
+}
 
 type Orientation = "horizontal" | "vertical";
 
@@ -108,7 +133,9 @@ export function DimensionLine({
         <line className="dim__tic" {...startTic} />
         <line className="dim__tic" {...endTic} />
       </svg>
-      {label ? <span className="dim__label">{label}</span> : null}
+      {label ? (
+        <span className="dim__label">{renderLabel(label)}</span>
+      ) : null}
     </div>
   );
 }

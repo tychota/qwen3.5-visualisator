@@ -146,12 +146,6 @@
   background: var(--color-ink);
   color: var(--color-surface);
 }
-.theme-toggle__dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  background: var(--color-accent);
-}
 .theme-toggle__icon {
   display: block;
   flex: 0 0 auto;
@@ -230,35 +224,51 @@
   color: var(--color-ink);
 }
 
+/* Drafted arrow used between lanes, groups, and at the sheet caps.
+ * Renders the shaft + head in a single SVG so there's no font-glyph
+ * gap between a separate spine segment and a ▼ character. */
+.flow-arrow {
+  display: block;
+  color: var(--color-ink);
+  margin: 0 auto;
+}
+
+/* Main flow spine · solid, rule-strong, the dominant top-to-bottom axis
+ * of the whole diagram. Everything else (subband outlines, diverge
+ * ticks) reads as secondary against it. */
 .tower__spine {
   display: block;
   width: 0;
-  border-left: var(--rule-hair) dashed var(--tower-spine-color);
+  border-left: var(--rule-strong) solid var(--tower-spine-color);
 }
 .tower__spine--short {
-  height: 20px;
+  height: 14px;
 }
 .tower__spine--long {
-  height: 48px;
+  height: 28px;
 }
 
-/* gap between stages — the exploded separation */
+/* gap between stages — tight, so blocks flow continuously. A short
+ * solid segment + arrow reads as "next" without a visual canyon. */
 .tower__gap {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--space-lg) 0;
-  min-height: 80px;
-  gap: 2px;
+  padding: 0;
+  min-height: 28px;
+  gap: 0;
+}
+.tower__gap .tower__spine--short {
+  height: 10px;
 }
 .tower__arrow {
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 12px;
   color: var(--color-ink);
   line-height: 1;
   user-select: none;
-  padding: 0 var(--space-xs);
+  padding: 0;
 }
 
 .tower__stage-wrap {
@@ -380,9 +390,6 @@
   }
 }
 
-.group__rule {
-  display: none;
-}
 
 /* ═══════════════════════════════════════════════════════════════════
  * STAGE — one exploded part with balloon, glyph, inheritance tag
@@ -410,29 +417,22 @@
   );
 }
 
+/* Selected state · stays inside the site palette (ink + a whisper of
+ * ochre) but reads clearly across both themes. The tinted surface is
+ * a small ink wash (not ochre, which was too jarring as a flood), and
+ * the frame switches to a rule-strong ink border so the card visibly
+ * "lifts" from the page. A 2px ochre accent rail on the inside-left
+ * marks WHICH card is active — the same vocabulary the stamps and
+ * tower-nav__link--active already use. */
 .stage.is-selected {
   background: color-mix(
     in oklch,
-    var(--color-accent) 6%,
+    var(--color-ink) 7%,
     var(--color-surface-raised)
   );
-  border-color: var(--color-accent);
+  border: var(--rule-strong) solid var(--color-ink);
+  box-shadow: inset 3px 0 0 0 var(--color-accent);
 }
-
-/* corner registration dots — small filled rectangles */
-.stage__dot {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  background: var(--color-ink);
-  pointer-events: none;
-  z-index: 2;
-}
-.stage__dot--tl { top: -2px; left: -2px; }
-.stage__dot--tr { top: -2px; right: -2px; }
-.stage__dot--bl { bottom: -2px; left: -2px; }
-.stage__dot--br { bottom: -2px; right: -2px; }
-.is-selected .stage__dot { background: var(--color-accent-ink); }
 
 /* left/right side containers */
 .stage__side {
@@ -656,34 +656,6 @@
   color: var(--color-accent-ink);
 }
 
-/* technical-drawing dimension callout · label + hairline with inward arrows */
-.stage__dim {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  color: currentColor;
-  font-family: var(--font-display);
-  width: min(260px, 100%);
-}
-.stage__dim-rule {
-  display: block;
-  width: 100%;
-  height: 10px;
-  color: var(--color-ink);
-}
-.stage__dim-label {
-  font-size: var(--fs-sm);
-  font-style: italic;
-  color: var(--color-accent-ink);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-  white-space: nowrap;
-  padding: 0 var(--space-xs);
-  background: var(--color-surface-raised);
-  position: relative;
-  z-index: 1;
-}
-
 /* year demoted from stamp · muted aside under the title */
 .stage__year {
   font-family: var(--font-display);
@@ -694,24 +666,62 @@
   opacity: 0.75;
 }
 
-/* quantitative sizing block · two muted lines below the dim line */
+/* Quantitative sizing block · a real dimension line (ochre, hairline,
+ * end-tics) with the detail string as its label, and the percentage /
+ * share as a muted body-mono line beneath. This is the signature
+ * "everything is measured" vocabulary from .impeccable.md §Principle 1. */
 .stage__sizing {
   display: grid;
-  gap: 2px;
+  gap: var(--space-xs);
   justify-items: center;
   font-family: var(--font-body);
   font-size: var(--fs-micro);
   color: var(--color-ink);
   max-width: 36ch;
   text-align: center;
+  margin-top: var(--space-xs);
 }
-.stage__sizing-detail {
-  font-style: italic;
-  color: var(--color-ink);
+.stage__sizing-dim {
+  /* the DimensionLine component colours itself from --color-dim
+   * (brick red) which is the reserved "engineering dimension" hue
+   * in both themes — no override needed here. */
 }
 .stage__sizing-share {
   color: var(--color-ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* Presence banner · only rendered when step.presence === "baseline-ref"
+ * (e.g. SwiGLU, replaced by MoE in Qwen3.5). Ghosted ochre ticket above
+ * the stamp line so readers know the block is documentation, not a
+ * live part of the shipped model. */
+.stage__presence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 2px var(--space-sm);
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  color: var(--color-accent-ink);
+  background: var(--color-surface);
+  border: var(--rule-hair) dashed var(--color-accent);
+  line-height: 1;
+}
+.stage__presence-mark {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-accent-ink);
+}
+.stage--ref .stage__main {
+  /* baseline-ref stages get a faint hatched overlay via a dashed
+   * outline so they read as "reference drawing" rather than live part */
+  outline: var(--rule-hair) dashed var(--color-accent);
+  outline-offset: -6px;
+}
+.stage--ref .stage__title {
+  color: var(--color-ink-muted);
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -737,33 +747,8 @@
 .subband--accent {
   background: color-mix(in oklch, var(--color-accent) 4%, transparent);
 }
-.subband__mark {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  pointer-events: none;
-  color: var(--color-ink);
-}
-.subband__mark--tl {
-  top: -2px; left: -2px;
-  border-top: var(--rule-hair) solid currentColor;
-  border-left: var(--rule-hair) solid currentColor;
-}
-.subband__mark--tr {
-  top: -2px; right: -2px;
-  border-top: var(--rule-hair) solid currentColor;
-  border-right: var(--rule-hair) solid currentColor;
-}
-.subband__mark--bl {
-  bottom: -2px; left: -2px;
-  border-bottom: var(--rule-hair) solid currentColor;
-  border-left: var(--rule-hair) solid currentColor;
-}
-.subband__mark--br {
-  bottom: -2px; right: -2px;
-  border-bottom: var(--rule-hair) solid currentColor;
-  border-right: var(--rule-hair) solid currentColor;
-}
+/* Subband corner marks removed · the subband outline + the group's
+ * own corner brackets were one level of framing too many. */
 .subband__head {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -814,45 +799,248 @@
   }
 }
 
-/* split / merge arms · drafting-style elbows around the diverge */
-.diverge {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-md) 0;
-}
-.diverge__spine {
+/* ═══════════════════════════════════════════════════════════════════
+ * FLOW FORK · real Y-fork geometry (SVG) for mixer split / merge.
+ * Replaces the old text-label DivergeArm. Stretches horizontally with
+ * the decoder-diverge grid; fixed vertical (48px) so it reads as a
+ * drafting elbow, not a banner.
+ * ═══════════════════════════════════════════════════════════════════ */
+
+.flow-fork {
   display: block;
-  width: 60%;
-  max-width: 420px;
-  height: 0;
-  border-top: var(--rule-hair) dashed var(--color-ink);
-  position: relative;
+  width: 100%;
+  height: 48px;
+  margin: 0;
 }
-.diverge--split .diverge__spine:first-child::before,
-.diverge--split .diverge__spine:first-child::after,
-.diverge--merge .diverge__spine:last-child::before,
-.diverge--merge .diverge__spine:last-child::after {
-  content: "";
+.flow-fork__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--tower-spine-color);
+  /* strokes drawn with non-scaling-stroke so line weight stays constant
+   * as the SVG stretches horizontally */
+  vector-effect: non-scaling-stroke;
+}
+.flow-fork__svg path {
+  stroke: currentColor;
+  stroke-width: var(--rule-strong);
+  stroke-linecap: square;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.flow-fork__arrow {
+  fill: currentColor;
+  stroke: none;
+}
+/* ⊕ sum node at the merge intersection. Filled surface so the lines
+ * visually terminate at the circle rim, then a cross on top. */
+.flow-fork__sum circle {
+  fill: var(--color-surface);
+  stroke: currentColor;
+  stroke-width: var(--rule-strong);
+  vector-effect: non-scaling-stroke;
+}
+.flow-fork__sum line {
+  stroke: currentColor;
+  stroke-width: var(--rule-hair);
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+}
+/* Collapse on narrow screens where the diverge grid stacks vertically
+ * into a single column — the SVG fork geometry stops making sense. */
+@media (max-width: 980px) {
+  .flow-fork {
+    height: 24px;
+  }
+  .flow-fork__svg path {
+    stroke-width: var(--rule-hair);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * RESIDUAL BLOCK · bracket flank on the right of a decoder sub-block
+ * showing the skip-connection that wraps it. Two of these render per
+ * decoder layer — one around the attention sub-block, one around the
+ * FFN sub-block — matching Qwen3_5MoeDecoderLayer.forward.
+ * ═══════════════════════════════════════════════════════════════════ */
+
+.residual-block {
+  position: relative;
+  /* SYMMETRIC gutters · the flank only lives on the right, but we
+   * reserve an equal-width gutter on the left so the body content
+   * (subbands, FlowFork, FlowArrow, ⊕) stays centred inside the
+   * decoder column. Without the left gutter the body centre drifts
+   * 40px left of the surrounding tower spine and the ⊕ visibly
+   * misaligns with the FlowArrow above and below. */
+  padding-left: 80px;
+  padding-right: 80px;
+}
+.residual-block__body {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+/* Residual flank · pickup at the top-right of the body, runs down the
+ * gutter, into the ⊕ join row that sits *below* the body. Solid,
+ * rule-strong, ink — same weight as the main spine so the skip-path
+ * reads as a real wire that wraps the block (not a faint dotted hint). */
+.residual-flank {
   position: absolute;
   top: 0;
-  width: 0;
-  height: 18px;
-  border-left: var(--rule-hair) dashed var(--color-ink);
+  right: 8px;
+  /* flank's bottom edge sits at the y of the ⊕ centre, which is 14px
+   * above the residual-block's bottom (= 14px above the bottom of
+   * the 28px-tall join row that lives below the body). The horizontal
+   * return line meets the flank's right vertical cleanly at that y. */
+  bottom: 14px;
+  width: 56px;
+  pointer-events: none;
+  color: var(--color-ink);
 }
-.diverge--split .diverge__spine:first-child::before { left: 12%; }
-.diverge--split .diverge__spine:first-child::after  { right: 12%; }
-.diverge--merge .diverge__spine:last-child::before  { left: 12%; transform: translateY(-100%); }
-.diverge--merge .diverge__spine:last-child::after   { right: 12%; transform: translateY(-100%); }
-.diverge__tag {
+
+/* Top pickup: horizontal reaching left into the body, plus a corner
+ * bending down into the right vertical. */
+.residual-flank__pickup {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  border-top: var(--rule-strong) solid currentColor;
+  border-right: var(--rule-strong) solid currentColor;
+  /* square corner · matches the rest of the drafting vocabulary
+   * (corner brackets, sheet marks). The earlier 10px radius read as
+   * a stray rounded fillet against everything else's hard joinery. */
+}
+
+/* Right vertical: the skip path running down the gutter, all the way
+ * to the ⊕ row. */
+.residual-flank__right {
+  position: absolute;
+  top: 14px;
+  bottom: 0;
+  right: 0;
+  border-right: var(--rule-strong) solid currentColor;
+}
+
+/* Vertical "RESIDUAL · ATTN" stamp, centred in the gutter. Boxed in
+ * accent ink so it still reads as a callout against the now-solid
+ * black flank. */
+.residual-flank__label {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+  padding: var(--space-xs) 2px;
+  background: var(--color-surface);
+  color: var(--color-accent-ink);
   font-family: var(--font-display);
   font-size: var(--fs-micro);
   letter-spacing: var(--tracking-stamp);
   text-transform: uppercase;
-  color: var(--color-ink-muted);
-  padding: 2px var(--space-sm);
-  background: var(--color-surface);
-  border: var(--rule-hair) solid var(--color-rule);
+  white-space: nowrap;
+  border: var(--rule-hair) solid var(--color-accent);
+}
+
+/* ⊕ join row · sits BELOW the sub-block body and EXTENDS into the
+ * right gutter (negative margin cancels the residual-block's
+ * padding-right) so the horizontal return line can run all the way to
+ * the flank's vertical at right:8px. Layout in plain HTML/CSS — no
+ * SVG — so element borders inherit the same rule-strong weight as the
+ * main spine, and alignment is exact (no preserveAspectRatio scaling
+ * weirdness). */
+.residual-join {
+  position: relative;
+  height: 28px;
+  /* span beyond BOTH body paddings so the row reaches the flank
+   * (right:8px) AND its centre lines up with the body's centre */
+  margin-left: -80px;
+  margin-right: -80px;
+  color: var(--color-ink);
+}
+
+/* Two short stubs above and below the ⊕, on the centre of the join
+ * (which now equals the body's centre, since the residual-block has
+ * symmetric padding). Stroke is rendered as a left border, offset by
+ * half its width so the line is geometrically centred. */
+.residual-join__stub {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  border-left: var(--rule-strong) solid currentColor;
+  transform: translateX(calc(var(--rule-strong) / -2));
+}
+/* The stubs extend BEYOND the join row's edges (negative top/bottom)
+ * so the spine reads as one continuous line: the body's last sub-band
+ * → stub-top → ⊕ → stub-bot → next group's FlowArrow. The ⊕ sits on
+ * z-index:1 with a white fill, so the overlap with the stub is hidden
+ * and the line cleanly terminates at the circle rim. */
+.residual-join__stub--top {
+  top: -16px;
+  height: 30px;
+}
+.residual-join__stub--bot {
+  bottom: -16px;
+  height: 30px;
+}
+
+/* Horizontal return: from the ⊕ centre out to the flank's vertical
+ * (right:8px of parent → right:8px of this row, since margin-right
+ * cancelled the padding). Solid, rule-strong, ink — same weight as
+ * the spine. */
+.residual-join__return {
+  position: absolute;
+  top: 14px;
+  height: 0;
+  left: 50%;
+  right: 8px;
+  border-top: var(--rule-strong) solid currentColor;
+  transform: translateY(calc(var(--rule-strong) / -2));
+}
+
+/* ⊕ node · 24×24 plus-in-circle on the main spine, white fill,
+ * rule-strong ink stroke. Sits ABOVE the stubs so they visually
+ * terminate at the circle. */
+.residual-join__sum {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  color: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+.residual-join__sum svg {
+  display: block;
+  overflow: visible;
+}
+.residual-join__sum svg circle {
+  fill: var(--color-surface);
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.residual-join__sum svg line {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+
+@media (max-width: 900px) {
+  .residual-block {
+    padding-right: 44px;
+  }
+  .residual-flank {
+    width: 32px;
+  }
+  .residual-flank__label {
+    right: 6px;
+    font-size: 10px;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -917,7 +1105,9 @@
   cursor: pointer;
   z-index: 4;
   pointer-events: auto;
-  animation: scrollhint-bob 1.6s ease-in-out infinite;
+  /* 3-bob tap on mount only. Infinite bob reads as a dashboard nag;
+   * the blueprint voice wants "here, glance, done." */
+  animation: scrollhint-bob 1.6s ease-in-out 3;
 }
 .detail__scrollhint:hover {
   background: var(--color-accent-ink);
@@ -943,20 +1133,38 @@
 .tower-foot {
   padding-top: var(--space-lg);
   border-top: var(--rule-strong) solid var(--color-ink);
-  display: grid;
+  display: flex;
+  justify-content: flex-end;
   gap: var(--space-md);
-  justify-items: stretch;
 }
 
-.tower-foot__credit {
+/* Credit line · deliberately OUTSIDE the sheet (sibling of .tower-sheet,
+ * not a child), in dim ink. Reads as margin notation on the desk
+ * beneath the drawing — metadata about who made it, not part of the
+ * drawing itself. */
+.sheet-credit {
+  max-width: 1440px;
+  margin: var(--space-lg) auto 0;
+  padding: 0 clamp(var(--space-xl), 4vw, var(--space-3xl))
+    var(--space-xl);
   font-family: var(--font-body);
   font-size: var(--fs-micro);
-  line-height: 1.5;
-  color: var(--color-ink-muted);
-  max-width: 100%;
-  margin: 0;
-  padding-bottom: var(--space-sm);
-  border-bottom: var(--rule-hair) dashed var(--color-rule-soft);
+  line-height: 1.6;
+  color: var(--color-ink-faint);
+}
+.sheet-credit__link {
+  color: var(--color-ink-faint);
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in oklch,
+    var(--color-ink-faint) 40%,
+    transparent
+  );
+  text-underline-offset: 2px;
+}
+.sheet-credit__link:hover {
+  color: var(--color-accent-ink);
+  text-decoration-color: var(--color-accent);
 }
 
 .tower-meta__link {
@@ -969,31 +1177,52 @@
   color: var(--color-ink);
 }
 
+/* Title block · one row, always.
+ * Three things keep the six fields on one line:
+ *   1. `display: flex; flex-wrap: nowrap` — flex children can never
+ *      wrap to a new row.
+ *   2. `width: max-content` — the title-block sizes to the SUM of its
+ *      fields' natural widths, ignoring the parent's available width.
+ *      Without this the title-block's flex-basis would be `auto` (=
+ *      its min-content size = the widest single field), and inside a
+ *      flex parent that allows overflow, this can mis-render in
+ *      Chromium when the parent layout is being recalculated.
+ *   3. `flex-shrink: 0` — even if the parent (.tower-foot) is flex,
+ *      the title-block itself is not allowed to shrink below its
+ *      content size.
+ * Small screens get a 2-column grid via the breakpoint below. */
 .title-block {
-  justify-self: end;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(110px, auto));
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  width: max-content;
+  max-width: 100%;
   border: var(--rule-hair) solid var(--color-ink);
   font-family: var(--font-display);
   background: var(--color-surface-raised);
 }
-.title-block--wide {
-  min-width: 720px;
-}
+/* `--wide` modifier is now a no-op kept for HTML stability; flex
+ * sizing handles width naturally. */
+.title-block--wide {}
+/* Unified with .tower-meta__link so every link in the chrome uses the
+ * same accent-underline treatment. Hover deepens to ink for contrast. */
 .title-block__link {
-  color: var(--color-ink);
+  color: var(--color-accent-ink);
   text-decoration: underline;
-  text-decoration-color: var(--color-rule);
+  text-decoration-color: var(--color-accent);
   text-underline-offset: 2px;
 }
 .title-block__link:hover {
-  text-decoration-color: var(--color-ink);
+  color: var(--color-ink);
 }
 .title-block__field {
   display: flex;
   flex-direction: column;
+  flex: 0 0 auto;
   padding: var(--space-sm) var(--space-md);
   border-right: var(--rule-hair) solid var(--color-ink);
+  white-space: nowrap;
 }
 .title-block__field:last-child {
   border-right: none;
@@ -1003,12 +1232,14 @@
   letter-spacing: var(--tracking-stamp);
   text-transform: uppercase;
   color: var(--color-ink-muted);
+  white-space: nowrap;
 }
 .title-block__value {
   font-size: var(--fs-sm);
   color: var(--color-ink);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
+  white-space: nowrap;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1171,7 +1402,8 @@
   overflow-x: hidden;
   padding: var(--space-lg) var(--space-xl) var(--space-xl);
   display: grid;
-  gap: var(--space-xl);
+  /* More breathing room between sections so the hierarchy reads. */
+  gap: var(--space-2xl);
   min-height: 0;
 }
 .detail__scroll::-webkit-scrollbar {
@@ -1190,16 +1422,20 @@
   gap: var(--space-sm);
 }
 
+/* Section heading in the detail panel · was fs-micro which inverted
+ * hierarchy (smaller than the fs-sm body that followed). Bumped to
+ * fs-sm and given breathing room so readers can clearly see "this is a
+ * section boundary" rather than a caption. */
 .detail__h {
   font-family: var(--font-display);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-sm);
   letter-spacing: var(--tracking-stamp);
   text-transform: uppercase;
-  color: var(--color-ink-muted);
+  color: var(--color-ink);
   font-weight: 400;
   padding-bottom: var(--space-xs);
-  border-bottom: var(--rule-hair) solid var(--color-rule-soft);
-  margin-bottom: var(--space-xs);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  margin-bottom: var(--space-sm);
 }
 
 .detail__p {
@@ -1216,8 +1452,8 @@
 
 .detail__code {
   font-family: var(--font-body);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
+  font-size: var(--fs-micro);
+  line-height: 1.45;
   background: var(--color-surface-sunken);
   border: var(--rule-hair) solid var(--color-rule-soft);
   padding: var(--space-md) var(--space-lg);
@@ -1226,7 +1462,7 @@
   color: var(--color-ink);
 }
 .detail__code--plain {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-micro);
 }
 
 /* Inline-code chip · for backtick spans inside prose. Boxed, body
@@ -1396,16 +1632,18 @@
   }
 
   .title-block {
-    grid-template-columns: 1fr 1fr;
-    min-width: 0;
+    /* on narrow screens stay flex but allow wrap so the six fields
+     * lay out as flex-rows that wrap naturally — no grid override
+     * (which previously broke the field widths and forced wrap even
+     * on wide viewports) */
+    flex-wrap: wrap;
     width: 100%;
+    max-width: none;
   }
   .title-block__field {
+    flex: 1 1 auto;
     border-right: var(--rule-hair) solid var(--color-ink);
     border-bottom: var(--rule-hair) solid var(--color-ink);
-  }
-  .title-block__field:nth-child(2n) {
-    border-right: none;
   }
 }
 
