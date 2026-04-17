@@ -1,0 +1,23 @@
+src/routes/TextTower.css
+  84c2754949c4dbaf 1229,1232-1235,1237,1245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.0",
+  "base_commit_sha": "8f6003f912619a3f2f030e66d87f377980dddda6",
+  "prompts": {
+    "84c2754949c4dbaf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a05c153d-47f2-449f-8d51-137f8d516ea3",
+        "model": "claude-opus-4-7"
+      },
+      "human_author": "Tycho Tatitscheff",
+      "messages": [],
+      "total_additions": 7,
+      "total_deletions": 11,
+      "accepted_lines": 7,
+      "overriden_lines": 0
+    }
+  }
+}
