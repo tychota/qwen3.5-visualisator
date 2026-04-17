@@ -1,0 +1,242 @@
+/* ───────────────────────────────────────────────────────────────────
+ * Primitives — reusable, composable pieces of the blueprint vocabulary.
+ * ─────────────────────────────────────────────────────────────────── */
+
+/* ─── stamp ──────────────────────────────────────────────────────── */
+
+.stamp {
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  line-height: 1;
+  display: inline-block;
+  border: var(--rule-hair) solid var(--color-rule);
+  white-space: nowrap;
+}
+
+.stamp--sm {
+  font-size: var(--fs-micro);
+  padding: 3px var(--space-sm);
+}
+.stamp--md {
+  font-size: var(--fs-sm);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.stamp--outline {
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+}
+
+.stamp--solid {
+  background: var(--color-ink);
+  color: var(--color-surface);
+  border-color: var(--color-ink);
+}
+
+.stamp--ghost {
+  background: transparent;
+  color: var(--color-ink-muted);
+  border-color: var(--color-rule-soft);
+}
+
+/* ─── dimension line ─────────────────────────────────────────────── */
+
+.dim {
+  position: relative;
+  display: inline-block;
+  color: var(--color-dim);
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  font-style: italic;
+}
+
+.dim__svg {
+  display: block;
+  overflow: visible;
+}
+
+.dim__axis,
+.dim__tic {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: square;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.dim--animated .dim__axis {
+  stroke-dasharray: var(--dim-dash);
+  stroke-dashoffset: var(--dim-dash);
+  animation: dim-draw var(--dur-slow) var(--ease-out-quint) forwards;
+}
+
+.dim--animated .dim__tic {
+  opacity: 0;
+  animation: dim-fade var(--dur-fast) var(--ease-drafting) var(--dur-slow)
+    forwards;
+}
+
+.dim__label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 var(--space-sm);
+  background: var(--color-surface);
+  color: var(--color-dim);
+  line-height: 1;
+  opacity: 0;
+  animation: dim-fade var(--dur-fast) var(--ease-drafting)
+    calc(var(--dur-slow) - var(--dur-fast)) forwards;
+}
+
+.dim--vertical .dim__label {
+  writing-mode: vertical-rl;
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+
+.dim:not(.dim--animated) .dim__label,
+.dim:not(.dim--animated) .dim__tic {
+  opacity: 1;
+  animation: none;
+}
+
+@keyframes dim-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes dim-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dim--animated .dim__axis,
+  .dim--animated .dim__tic,
+  .dim--animated .dim__label {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ─── rule utilities ─────────────────────────────────────────────── */
+
+.rule {
+  border: 0;
+  border-top: var(--rule-hair) solid var(--color-rule);
+  margin: 0;
+  width: 100%;
+}
+.rule--soft {
+  border-top-color: var(--color-rule-soft);
+}
+.rule--strong {
+  border-top-width: var(--rule-strong);
+}
+
+/* ─── glyph sizing wrapper ───────────────────────────────────────── */
+
+.glyph-wrap {
+  display: inline-block;
+  width: 220px;
+}
+.glyph-wrap .glyph {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ─── code highlighting (inline token colours) ───────────────────── */
+
+.code {
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  background: var(--color-surface-sunken);
+  border: var(--rule-hair) solid var(--color-rule-soft);
+  padding: var(--space-md) var(--space-lg);
+  color: var(--color-ink);
+  white-space: pre;
+  overflow-x: auto;
+  display: block;
+}
+.tok-q {
+  color: var(--color-syn-q);
+}
+.tok-k {
+  color: var(--color-syn-k);
+}
+.tok-v {
+  color: var(--color-syn-v);
+}
+.tok-s {
+  color: var(--color-syn-s);
+}
+.tok-kw {
+  color: var(--color-syn-kw);
+}
+.tok-fn {
+  color: var(--color-syn-fn);
+}
+.tok-num {
+  color: var(--color-syn-num);
+}
+.tok-cmt {
+  color: var(--color-syn-cmt);
+  font-style: italic;
+}
+.tok-str {
+  color: var(--color-syn-str);
+}
+.tok-in {
+  color: var(--color-ink);
+}
+
+/* inline role badges used in prose to match code colours */
+.role {
+  font-family: var(--font-body);
+  font-weight: 500;
+  padding: 0 2px;
+}
+.role-q {
+  color: var(--color-syn-q);
+}
+.role-k {
+  color: var(--color-syn-k);
+}
+.role-v {
+  color: var(--color-syn-v);
+}
+.role-s {
+  color: var(--color-syn-s);
+}
+
+/* ─── label / key pairs ──────────────────────────────────────────── */
+
+.spec {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--space-xl);
+  row-gap: var(--space-sm);
+  font-size: var(--fs-sm);
+  align-items: baseline;
+}
+
+.spec dt {
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.spec dd {
+  color: var(--color-ink);
+}

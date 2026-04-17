@@ -1,0 +1,19 @@
+/* Iosevka — body, UI, math, code. Loaded via @fontsource. */
+@import "@fontsource/iosevka/400.css";
+@import "@fontsource/iosevka/500.css";
+@import "@fontsource/iosevka/700.css";
+@import "@fontsource/iosevka/400-italic.css";
+
+/*
+ * Departure Mono — display, stamps, all-caps labels.
+ * CC0, free to self-host. Download the woff2 from
+ * https://departuremono.com and drop it into public/fonts/.
+ * See public/fonts/README.md for the expected filename.
+ */
+@font-face {
+  font-family: "Departure Mono";
+  src: url("/fonts/DepartureMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

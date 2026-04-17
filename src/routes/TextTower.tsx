@@ -1,0 +1,540 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTheme, type Theme } from "../theme/ThemeProvider";
+import {
+  ARCH_STEPS,
+  type ArchStep,
+  type DecoderLane,
+  type StepGroup,
+} from "../data/textTower";
+import { PartStage } from "../components/PartStage";
+import { DetailPanel } from "../components/DetailPanel";
+import { Stamp } from "../components/Stamp";
+import "./TextTower.css";
+
+const OPPOSITE: Record<Theme, Theme> = { paper: "print", print: "paper" };
+
+const GROUP_META: Record<
+  StepGroup,
+  { code: string; title: string; lede: string }
+> = {
+  embed: {
+    code: "GROUP · 00",
+    title: "Input · embed",
+    lede:
+      "Tokens and (optionally) image patches become vectors on a shared d_model surface.",
+  },
+  decoder: {
+    code: "GROUP · 01 × N",
+    title: "Decoder block",
+    lede:
+      "Repeated 48×. Two mixers (linear or full attention), two norms, one MoE. The eleven edits that made 2017 attention into Qwen3.5 live here.",
+  },
+  head: {
+    code: "GROUP · 02",
+    title: "Head · decode",
+    lede:
+      "Final norm, unembed to logits, optional multi-token heads, sample a token.",
+  },
+};
+
+function readHashStep(): string | null {
+  if (typeof window === "undefined") return null;
+  const m = window.location.hash.match(/step-([A-Za-z0-9]+)/);
+  return m ? m[1] : null;
+}
+
+export function TextTower() {
+  const { theme, toggle } = useTheme();
+  const [selected, setSelected] = useState<string | null>(readHashStep);
+
+  useEffect(() => {
+    const h = () => setSelected(readHashStep());
+    window.addEventListener("hashchange", h);
+    return () => window.removeEventListener("hashchange", h);
+  }, []);
+
+  const onSelect = useCallback((id: string) => {
+    setSelected((cur) => (cur === id ? null : id));
+  }, []);
+  const selectOnly = useCallback((id: string) => setSelected(id), []);
+  const close = useCallback(() => setSelected(null), []);
+
+  const selectedStep = useMemo<ArchStep | null>(
+    () => ARCH_STEPS.find((s) => s.id === selected) ?? null,
+    [selected],
+  );
+
+  const groups = useMemo(() => {
+    const map: Record<StepGroup, ArchStep[]> = {
+      embed: [],
+      decoder: [],
+      head: [],
+    };
+    ARCH_STEPS.forEach((s) => map[s.group].push(s));
+    return [
+      { key: "embed" as const, steps: map.embed },
+      { key: "decoder" as const, steps: map.decoder },
+      { key: "head" as const, steps: map.head },
+    ];
+  }, []);
+
+  const totals = useMemo(() => {
+    const years = ARCH_STEPS.flatMap((s) =>
+      s.year
+        .split(" · ")
+        .map((v) => parseInt(v, 10))
+        .filter((n) => !Number.isNaN(n)),
+    );
+    return {
+      parts: ARCH_STEPS.length,
+      span: `${Math.min(...years)}–${Math.max(...years)}`,
+    };
+  }, []);
+
+  const decoderLanes = useMemo(() => {
+    const m: Record<DecoderLane, ArchStep[]> = {
+      pre: [],
+      linear: [],
+      full: [],
+      dispatch: [],
+      ffn: [],
+      polish: [],
+    };
+    ARCH_STEPS.filter((s) => s.group === "decoder").forEach((s) =>
+      m[s.lane ?? "pre"].push(s),
+    );
+    return m;
+  }, []);
+
+  let globalIndex = 0;
+  const nextIdx = () => globalIndex++;
+
+  const renderStage = (step: ArchStep) => (
+    <div className="tower__stage-wrap" key={step.id}>
+      <PartStage
+        step={step}
+        index={nextIdx()}
+        selected={selected === step.id}
+        onSelect={onSelect}
+      />
+    </div>
+  );
+
+  const SubGap = () => (
+    <div className="tower__gap" aria-hidden="true">
+      <span className="tower__spine tower__spine--short" />
+      <span className="tower__arrow">▼</span>
+      <span className="tower__spine tower__spine--short" />
+    </div>
+  );
+
+  return (
+    <div className={`tower-sheet ${selectedStep ? "has-detail" : ""}`}>
+      <span className="sheet-mark sheet-mark--tl" aria-hidden="true" />
+      <span className="sheet-mark sheet-mark--tr" aria-hidden="true" />
+      <span className="sheet-mark sheet-mark--bl" aria-hidden="true" />
+      <span className="sheet-mark sheet-mark--br" aria-hidden="true" />
+
+      <header className="tower-head">
+        <div className="tower-head__left">
+          <Stamp variant="solid" size="sm">
+            Sheet ARCH-01 · Qwen3.5-MoE
+          </Stamp>
+          <h1 className="tower-head__title">
+            How Qwen3.5-MoE is built, part by part.
+          </h1>
+          <p className="tower-head__lede">
+            An exploded-view drawing of the whole transformer — every block
+            from token embedding to sampled output, drawn at the same
+            scale. Click any part for its spec sheet: what it does, how
+            it works, what it improves on, the minimal code, and the
+            source line in HuggingFace.
+          </p>
+        </div>
+        <nav className="tower-head__nav" aria-label="sections">
+          <button
+            type="button"
+            className="theme-toggle theme-toggle--compact"
+            onClick={toggle}
+            aria-label={`Switch to ${OPPOSITE[theme]} theme`}
+            title={`Switch to ${OPPOSITE[theme]} theme`}
+          >
+            <ThemeIcon theme={theme} />
+            <span>{theme === "paper" ? "paper · day" : "print · night"}</span>
+          </button>
+        </nav>
+      </header>
+
+      <div className="tower-meta">
+        <dl className="tower-meta__list">
+          <div>
+            <dt>Parts</dt>
+            <dd>{totals.parts}</dd>
+          </div>
+          <div>
+            <dt>Span</dt>
+            <dd>{totals.span}</dd>
+          </div>
+          <div>
+            <dt>Scale</dt>
+            <dd>1 : 1</dd>
+          </div>
+          <div>
+            <dt>Source</dt>
+            <dd>
+              <a
+                href="https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5_moe/modeling_qwen3_5_moe.py"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="tower-meta__link"
+              >
+                modeling_qwen3_5_moe.py ↗
+              </a>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <section className="tower" aria-label="Qwen3.5 architecture assembly">
+        <div className="tower__cap tower__cap--start" aria-hidden="true">
+          <span className="tower__cap-tag">▼ tokenised input + pixels</span>
+          <span className="tower__spine tower__spine--long" />
+        </div>
+
+        {groups.map((g, gi) => {
+          const nextGroupKey =
+            gi < groups.length - 1 ? groups[gi + 1].key : null;
+          return (
+            <div key={g.key}>
+              <div className="group" data-group={g.key}>
+                {/* bracket corner marks · framing the group */}
+                <span
+                  className="group__mark group__mark--tl"
+                  aria-hidden="true"
+                />
+                <span
+                  className="group__mark group__mark--tr"
+                  aria-hidden="true"
+                />
+                <span
+                  className="group__mark group__mark--bl"
+                  aria-hidden="true"
+                />
+                <span
+                  className="group__mark group__mark--br"
+                  aria-hidden="true"
+                />
+
+                <header className="group__head">
+                  <Stamp variant="solid" size="sm">
+                    {GROUP_META[g.key].code}
+                  </Stamp>
+                  <h2 className="group__title">
+                    {GROUP_META[g.key].title}
+                  </h2>
+                  <p className="group__lede">{GROUP_META[g.key].lede}</p>
+                  <span className="group__rule" aria-hidden="true" />
+                </header>
+
+                {g.key === "decoder" ? (
+                  <div className="decoder-flow">
+                    {/* PRE-NORM band */}
+                    <SubBand title="Pre-norm · common" code="LANE · A">
+                      {decoderLanes.pre.map((s, i) => (
+                        <div key={s.id}>
+                          {renderStage(s)}
+                          {i < decoderLanes.pre.length - 1 ? <SubGap /> : null}
+                        </div>
+                      ))}
+                    </SubBand>
+
+                    <DivergeArm label="diverge · pick mixer per layer" />
+
+                    {/* DIVERGE: linear vs full */}
+                    <div className="decoder-diverge">
+                      <SubBand
+                        title="Linear-attention lane"
+                        code="LANE · B1"
+                        accent
+                      >
+                        {decoderLanes.linear.map((s, i) => (
+                          <div key={s.id}>
+                            {renderStage(s)}
+                            {i < decoderLanes.linear.length - 1 ? (
+                              <SubGap />
+                            ) : null}
+                          </div>
+                        ))}
+                      </SubBand>
+                      <SubBand
+                        title="Full-attention lane"
+                        code="LANE · B2"
+                        accent
+                      >
+                        {decoderLanes.full.map((s, i) => (
+                          <div key={s.id}>
+                            {renderStage(s)}
+                            {i < decoderLanes.full.length - 1 ? (
+                              <SubGap />
+                            ) : null}
+                          </div>
+                        ))}
+                      </SubBand>
+                    </div>
+
+                    <DivergeArm label="converge · per-layer dispatch" merge />
+
+                    {/* CONVERGE */}
+                    <SubBand title="Hybrid dispatch" code="LANE · C">
+                      {decoderLanes.dispatch.map((s, i) => (
+                        <div key={s.id}>
+                          {renderStage(s)}
+                          {i < decoderLanes.dispatch.length - 1 ? (
+                            <SubGap />
+                          ) : null}
+                        </div>
+                      ))}
+                    </SubBand>
+
+                    <DivergeArm label="↓ residual · then FFN branch" />
+
+                    {/* FFN / MoE branch */}
+                    <SubBand title="MoE · feed-forward branch" code="LANE · D">
+                      {decoderLanes.ffn.map((s, i) => (
+                        <div key={s.id}>
+                          {renderStage(s)}
+                          {i < decoderLanes.ffn.length - 1 ? <SubGap /> : null}
+                        </div>
+                      ))}
+                    </SubBand>
+
+                    {decoderLanes.polish.length ? (
+                      <>
+                        <DivergeArm label="cross-cutting · 2025 polish" />
+                        <SubBand
+                          title="Qwen3.5 polish"
+                          code="LANE · E"
+                        >
+                          {decoderLanes.polish.map(renderStage)}
+                        </SubBand>
+                      </>
+                    ) : null}
+                  </div>
+                ) : (
+                  g.steps.map((step, i) => {
+                    const isLastInGroup = i === g.steps.length - 1;
+                    return (
+                      <div className="tower__stage-wrap" key={step.id}>
+                        <PartStage
+                          step={step}
+                          index={nextIdx()}
+                          selected={selected === step.id}
+                          onSelect={onSelect}
+                        />
+                        {!isLastInGroup ? <SubGap /> : null}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* inter-group transition · arrow + target-group stamp */}
+              {nextGroupKey ? (
+                <div className="group-flow" aria-hidden="true">
+                  <span className="tower__spine tower__spine--long" />
+                  <span className="group-flow__tag">
+                    <span className="group-flow__arrow">▼</span>
+                    <span>→ {GROUP_META[nextGroupKey].title}</span>
+                  </span>
+                  <span className="tower__spine tower__spine--long" />
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+
+        <div className="tower__cap tower__cap--end" aria-hidden="true">
+          <span className="tower__spine tower__spine--long" />
+          <span className="tower__cap-tag">▼ sampled token</span>
+        </div>
+      </section>
+
+      <footer className="tower-foot">
+        <p className="tower-foot__credit">
+          Inspiration{" "}
+          <a
+            href="https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison"
+            target="_blank"
+            rel="noreferrer noopener"
+            className="tower-meta__link"
+          >
+            Sebastian Raschka · The Big LLM Architecture Comparison ↗
+          </a>
+          {" · "}cross-checked against the HuggingFace transformers port.
+          {" · "}Drafted with Claude 4.7 (Opus){" · "}methodology{" "}
+          <a
+            href="#/sandbox"
+            className="tower-meta__link"
+          >
+            Impeccable (DS-01) ↗
+          </a>
+        </p>
+        <div className="title-block title-block--wide">
+          <div className="title-block__field">
+            <span className="title-block__key">Project</span>
+            <span className="title-block__value">qwen3.5-visualisator</span>
+          </div>
+          <div className="title-block__field">
+            <span className="title-block__key">Sheet</span>
+            <span className="title-block__value">ARCH-01</span>
+          </div>
+          <div className="title-block__field">
+            <span className="title-block__key">Title</span>
+            <span className="title-block__value">Whole-model assembly</span>
+          </div>
+          <div className="title-block__field">
+            <span className="title-block__key">Drawn by</span>
+            <span className="title-block__value">
+              <a
+                href="https://github.com/tychota"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="title-block__link"
+              >
+                @tychota ↗
+              </a>
+            </span>
+          </div>
+          <div className="title-block__field">
+            <span className="title-block__key">Rev</span>
+            <span className="title-block__value">0.3</span>
+          </div>
+          <div className="title-block__field">
+            <span className="title-block__key">Date</span>
+            <span className="title-block__value">
+              {new Date().toISOString().slice(0, 10)}
+            </span>
+          </div>
+        </div>
+      </footer>
+
+      {selectedStep ? (
+        <button
+          type="button"
+          className="detail-backdrop"
+          aria-label="Close detail"
+          onClick={close}
+        />
+      ) : null}
+
+      <DetailPanel
+        step={selectedStep}
+        onClose={close}
+        onSelect={selectOnly}
+      />
+    </div>
+  );
+}
+
+function SubBand({
+  title,
+  code,
+  accent,
+  children,
+}: {
+  title: string;
+  code: string;
+  accent?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      className={`subband ${accent ? "subband--accent" : ""}`}
+      aria-label={title}
+    >
+      <span className="subband__mark subband__mark--tl" aria-hidden="true" />
+      <span className="subband__mark subband__mark--tr" aria-hidden="true" />
+      <span className="subband__mark subband__mark--bl" aria-hidden="true" />
+      <span className="subband__mark subband__mark--br" aria-hidden="true" />
+      <header className="subband__head">
+        <span className="subband__code">{code}</span>
+        <span className="subband__rule" aria-hidden="true" />
+        <h3 className="subband__title">{title}</h3>
+      </header>
+      <div className="subband__body">{children}</div>
+    </section>
+  );
+}
+
+function ThemeIcon({ theme }: { theme: Theme }) {
+  // Sun for paper (day) · crescent for print (night). Tiny, line-only,
+  // matches the drafting stroke weight of the rest of the sheet.
+  if (theme === "paper") {
+    return (
+      <svg
+        className="theme-toggle__icon"
+        viewBox="0 0 16 16"
+        width="12"
+        height="12"
+        aria-hidden="true"
+      >
+        <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        {Array.from({ length: 8 }).map((_, i) => {
+          const a = (i * Math.PI) / 4;
+          const x1 = 8 + Math.cos(a) * 5;
+          const y1 = 8 + Math.sin(a) * 5;
+          const x2 = 8 + Math.cos(a) * 7;
+          const y2 = 8 + Math.sin(a) * 7;
+          return (
+            <line
+              key={i}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+          );
+        })}
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className="theme-toggle__icon"
+      viewBox="0 0 16 16"
+      width="12"
+      height="12"
+      aria-hidden="true"
+    >
+      <path
+        d="M11.5 10.5 A 5 5 0 1 1 7 3 a 4 4 0 0 0 4.5 7.5 z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="0.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function DivergeArm({
+  label,
+  merge = false,
+}: {
+  label: string;
+  merge?: boolean;
+}) {
+  return (
+    <div
+      className={`diverge ${merge ? "diverge--merge" : "diverge--split"}`}
+      aria-hidden="true"
+    >
+      <span className="diverge__spine" />
+      <span className="diverge__tag">{label}</span>
+      <span className="diverge__spine" />
+    </div>
+  );
+}

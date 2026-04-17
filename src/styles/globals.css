@@ -1,0 +1,57 @@
+/* Global defaults. Primitives live in primitives.css; page styles live
+ * in their own files next to the route. */
+
+html {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: var(--lh-body);
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+  /* hairline graticule — the defining brand element */
+  background-image:
+    linear-gradient(to right, var(--color-graticule) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-graticule) 1px, transparent 1px);
+  background-size: var(--graticule-step) var(--graticule-step);
+  background-position: 0 0;
+  transition:
+    background-color var(--dur-base) var(--ease-drafting),
+    color var(--dur-base) var(--ease-drafting);
+}
+
+body {
+  font-feature-settings: "ss01", "calt", "zero";
+}
+
+::selection {
+  background: var(--color-selection-bg);
+  color: var(--color-selection-fg);
+}
+
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: 0;
+}
+
+/* scoped re-paint when a subtree overrides theme (used on sandbox
+ * comparison panel) — the graticule re-generates against the local
+ * surface color. */
+:where([data-theme]):not(html) {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  background-image:
+    linear-gradient(to right, var(--color-graticule) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-graticule) 1px, transparent 1px);
+  background-size: var(--graticule-step) var(--graticule-step);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

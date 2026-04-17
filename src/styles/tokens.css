@@ -1,0 +1,164 @@
+/*
+ * Design tokens for the qwen3.5-visualisator.
+ * Two themes, one skeleton. See /.impeccable.md for rationale.
+ *   paper = drafting vellum (light)
+ *   print = cyanotype reproduction (dark)
+ */
+
+:root {
+  /* ─── type families ─────────────────────────────────────────────── */
+  --font-display: "Departure Mono", ui-monospace, "Courier New", monospace;
+  --font-body:
+    "Iosevka", ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
+  --font-math: var(--font-body);
+
+  /* ─── type scale (fixed rem — this is a content app, not marketing) */
+  --fs-micro: 0.75rem; /* 12px — tics, captions */
+  --fs-sm: 0.875rem; /* 14px — secondary */
+  --fs-body: 1rem; /* 16px — body */
+  --fs-lg: 1.333rem; /* ~21px — subheads */
+  --fs-xl: 1.777rem; /* ~28px — section */
+  --fs-2xl: 2.369rem; /* ~38px — page title */
+
+  --lh-tight: 1.2;
+  --lh-body: 1.55;
+  --lh-loose: 1.65;
+
+  --tracking-tight: -0.01em;
+  --tracking-wide: 0.08em;
+  --tracking-stamp: 0.14em;
+
+  /* ─── spacing (4pt base, semantic names) ────────────────────────── */
+  --space-hair: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 48px;
+  --space-4xl: 72px;
+  --space-5xl: 96px;
+
+  /* ─── geometry ──────────────────────────────────────────────────── */
+  --radius-0: 0;
+  --radius-chip: 2px;
+
+  --rule-hair: 1px;
+  --rule-strong: 2px;
+
+  --graticule-step: 48px;
+
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  --content-max: 70ch;
+
+  /* ─── motion ────────────────────────────────────────────────────── */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drafting: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * PAPER — drafting vellum (light mode)
+ * ═══════════════════════════════════════════════════════════════════ */
+:root[data-theme="paper"] {
+  color-scheme: light;
+
+  /* base surfaces */
+  --color-surface: oklch(96.5% 0.012 85); /* warm vellum */
+  --color-surface-raised: oklch(98% 0.008 85); /* lighter paper */
+  --color-surface-sunken: oklch(93% 0.014 85); /* margin band */
+
+  /* ink */
+  --color-ink: oklch(30% 0.09 248); /* navy blueprint ink */
+  --color-ink-muted: oklch(45% 0.06 248);
+  --color-ink-faint: oklch(62% 0.035 248);
+
+  /* rules and grid */
+  --color-rule: oklch(30% 0.09 248 / 0.55);
+  --color-rule-soft: oklch(30% 0.09 248 / 0.22);
+  --color-graticule: oklch(30% 0.09 248 / 0.08);
+  --color-graticule-major: oklch(30% 0.09 248 / 0.14);
+
+  /* accent — used sparingly */
+  --color-accent: oklch(62% 0.14 58); /* muted ochre */
+  --color-accent-ink: oklch(32% 0.11 52);
+
+  /* dim callouts — brick red · reserved for engineering dimensions
+   * so they never collide with the accent (which marks selection). */
+  --color-dim: oklch(45% 0.16 28);
+
+  /* selection / focus */
+  --color-selection-bg: oklch(62% 0.14 58 / 0.22);
+  --color-selection-fg: oklch(30% 0.09 248);
+  --color-focus-ring: oklch(62% 0.14 58);
+
+  /* status (rarely used; kept tuned to palette) */
+  --color-error: oklch(48% 0.17 28);
+  --color-success: oklch(46% 0.11 152);
+
+  /* syntax / role tints — kept very close to ink (oklch hue 248) so code
+   * reads as a single calm block; only kw / fn / cmt vary in lightness. */
+  --color-syn-q: oklch(36% 0.07 248);
+  --color-syn-k: oklch(36% 0.07 248);
+  --color-syn-v: oklch(36% 0.07 248);
+  --color-syn-s: oklch(36% 0.07 248);
+  --color-syn-kw: oklch(45% 0.06 248); /* slightly muted — keywords */
+  --color-syn-fn: oklch(38% 0.08 248); /* near-ink — function names */
+  --color-syn-num: oklch(45% 0.06 248);
+  --color-syn-cmt: oklch(58% 0.03 248); /* faintest — comments */
+  --color-syn-str: oklch(40% 0.06 248);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * PRINT — cyanotype reproduction (dark mode)
+ * ═══════════════════════════════════════════════════════════════════ */
+:root[data-theme="print"] {
+  color-scheme: dark;
+
+  /* base surfaces — deep cyanotype field */
+  --color-surface: oklch(26% 0.08 248);
+  --color-surface-raised: oklch(30% 0.085 248);
+  --color-surface-sunken: oklch(22% 0.075 248);
+
+  /* ink inverts — paper cream on blue */
+  --color-ink: oklch(94% 0.015 85); /* vellum cream */
+  --color-ink-muted: oklch(82% 0.018 85);
+  --color-ink-faint: oklch(68% 0.02 85);
+
+  /* rules and grid */
+  --color-rule: oklch(94% 0.015 85 / 0.62);
+  --color-rule-soft: oklch(94% 0.015 85 / 0.28);
+  --color-graticule: oklch(94% 0.015 85 / 0.1);
+  --color-graticule-major: oklch(94% 0.015 85 / 0.18);
+
+  /* accent — ochre shifts slightly brighter to hold chroma on blue */
+  --color-accent: oklch(76% 0.14 62);
+  --color-accent-ink: oklch(86% 0.13 68);
+
+  /* dim callouts — brick red brightens on cyanotype field for legibility */
+  --color-dim: oklch(72% 0.18 28);
+
+  --color-selection-bg: oklch(76% 0.14 62 / 0.25);
+  --color-selection-fg: oklch(94% 0.015 85);
+  --color-focus-ring: oklch(76% 0.14 62);
+
+  --color-error: oklch(72% 0.16 28);
+  --color-success: oklch(74% 0.12 152);
+
+  /* syntax / role tints — kept close to vellum-cream ink, only lightness
+   * varies. Code reads as one calm block on the cyanotype field. */
+  --color-syn-q: oklch(92% 0.018 85);
+  --color-syn-k: oklch(92% 0.018 85);
+  --color-syn-v: oklch(92% 0.018 85);
+  --color-syn-s: oklch(92% 0.018 85);
+  --color-syn-kw: oklch(78% 0.02 85);
+  --color-syn-fn: oklch(88% 0.025 85);
+  --color-syn-num: oklch(82% 0.022 85);
+  --color-syn-cmt: oklch(64% 0.022 85);
+  --color-syn-str: oklch(82% 0.022 85);
+}
