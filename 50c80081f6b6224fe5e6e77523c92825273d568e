@@ -1,0 +1,87 @@
+src/routes/TextTower.tsx
+  84c2754949c4dbaf 1-540
+src/components/glyphs.tsx
+  84c2754949c4dbaf 1-2315
+tsconfig.app.json
+  84c2754949c4dbaf 1-23
+src/components/DimensionLine.tsx
+  84c2754949c4dbaf 1-114
+public/fonts/README.md
+  84c2754949c4dbaf 1-18
+.github/workflows/pages.yml
+  84c2754949c4dbaf 1-53
+src/components/Stamp.tsx
+  84c2754949c4dbaf 1-33
+src/styles/primitives.css
+  84c2754949c4dbaf 1-242
+src/routes/Sandbox.tsx
+  84c2754949c4dbaf 1-436
+src/vite-env.d.ts
+  84c2754949c4dbaf 1
+src/theme/ThemeProvider.tsx
+  84c2754949c4dbaf 1-80
+src/styles/tokens.css
+  84c2754949c4dbaf 1-164
+src/styles/reset.css
+  84c2754949c4dbaf 1-66
+src/routes/Sandbox.css
+  84c2754949c4dbaf 1-616
+tsconfig.json
+  84c2754949c4dbaf 1-7
+package.json
+  84c2754949c4dbaf 1-24
+src/components/AssemblyBalloon.tsx
+  84c2754949c4dbaf 1-35
+src/styles/fonts.css
+  84c2754949c4dbaf 1-19
+.impeccable.md
+  84c2754949c4dbaf 1-192
+src/data/textTower.ts
+  84c2754949c4dbaf 1-764
+src/router.tsx
+  84c2754949c4dbaf 1-18
+src/styles/globals.css
+  84c2754949c4dbaf 1-57
+src/components/CodeHL.tsx
+  84c2754949c4dbaf 1-42
+README.md
+  84c2754949c4dbaf 1-28
+src/App.tsx
+  84c2754949c4dbaf 1-9
+src/components/PartStage.tsx
+  84c2754949c4dbaf 1-81
+src/main.tsx
+  84c2754949c4dbaf 1-18
+src/routes/TextTower.css
+  84c2754949c4dbaf 1-1422
+tsconfig.node.json
+  84c2754949c4dbaf 1-18
+.gitignore
+  84c2754949c4dbaf 1-11
+src/components/DetailPanel.tsx
+  84c2754949c4dbaf 1-289
+index.html
+  84c2754949c4dbaf 1-30
+vite.config.ts
+  84c2754949c4dbaf 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.0",
+  "base_commit_sha": "50c80081f6b6224fe5e6e77523c92825273d568e",
+  "prompts": {
+    "84c2754949c4dbaf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a05c153d-47f2-449f-8d51-137f8d516ea3",
+        "model": "claude-opus-4-7"
+      },
+      "human_author": "Tycho Tatitscheff",
+      "messages": [],
+      "total_additions": 7780,
+      "total_deletions": 0,
+      "accepted_lines": 7780,
+      "overriden_lines": 0
+    }
+  }
+}
