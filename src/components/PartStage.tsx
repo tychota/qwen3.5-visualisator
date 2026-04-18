@@ -65,7 +65,7 @@ export function PartStage({ step, selected, onSelect }: PartStageProps) {
             <span className="stage__title">{step.title}</span>
           </div>
           <div className="stage__year" aria-label="introduced">
-            est. {step.year}
+            EST. {step.year}
           </div>
 
           {step.sizing?.detail ? (

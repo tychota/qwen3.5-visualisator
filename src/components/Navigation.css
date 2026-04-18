@@ -1,0 +1,854 @@
+/* ═══════════════════════════════════════════════════════════════════
+ * Navigation chrome — drafting-sheet margin apparatus.
+ *
+ *   Left gutter (fixed)  — timeline frame (content populated by /layout)
+ *   Right gutter (fixed) — parts index rail
+ *   Top strip (fixed)    — sticky title-block echo, appears on scroll
+ *   ? overlay            — keyboard legend, discovery affordance
+ *
+ * All four live OUTSIDE the centered `.tower-sheet` so they track the
+ * viewport, not the sheet. They collapse on narrow viewports and hide
+ * entirely when the detail panel is open (the reader is already
+ * focused — a margin rail would be redundant noise).
+ * ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Gutter geometry · grid-snapped to the 48px graticule × 1.333 so
+   * both gutters fall on clean graticule lines. Matches the monospace
+   * 1ch × n cadence of the sheet's own spacing. */
+  --gutter-w: 64px;
+  --gutter-edge: 16px;
+  --sticky-head-h: 56px;
+}
+
+/* When the detail panel is open the whole navigation chrome yields —
+ * the panel slides in from the right and would collide with the rail,
+ * and the reader's attention is on the selected part anyway. */
+.tower-sheet.has-detail ~ .parts-rail,
+.tower-sheet.has-detail ~ .timeline-gutter,
+.tower-sheet.has-detail ~ .sticky-head {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-drafting);
+}
+
+/* ─── LEFT GUTTER · timeline frame (reserved) ────────────────────── */
+
+.timeline-gutter {
+  position: fixed;
+  /* Top space reserved so the sticky title-block echo never falls
+   * over the gutter's first tick. Wasted margin is correct margin
+   * on a drawing — the border is always reserved. */
+  top: calc(var(--sticky-head-h) + var(--space-md));
+  bottom: var(--space-xl);
+  left: var(--gutter-edge);
+  width: var(--gutter-w);
+  z-index: 10;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+}
+
+/* Vertical stamp · "TIMELINE" running bottom-to-top along the far-
+ * left edge of the gutter. Reads as a rolled-paper label on a
+ * drafting sheet — grounds the rail's purpose without consuming
+ * axis real-estate. */
+.timeline-gutter__stamp-vert {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+  padding: var(--space-sm) 2px;
+  background: var(--color-surface);
+  border: var(--rule-hair) solid var(--color-rule-soft);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+/* The vertical rule · relative-positioned frame for all the
+ * absolutely-positioned ticks and marks. Centered in the gutter
+ * column so year labels can sit on its left and part tooltips can
+ * extend to its right without tangling. */
+.timeline-gutter__rule {
+  position: absolute;
+  left: calc(50% + 6px);
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: var(--rule-hair) solid var(--color-rule);
+}
+
+/* Year tick · a short horizontal line crossing the rule. Minors are
+ * 4px each side; majors are 6px and carry a year label. */
+.timeline-tick {
+  position: absolute;
+  left: -4px;
+  width: 8px;
+  height: 0;
+  border-top: var(--rule-hair) solid var(--color-rule);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.timeline-tick--major {
+  left: -6px;
+  width: 12px;
+  border-top-color: var(--color-rule);
+  border-top-width: var(--rule-strong);
+}
+
+.timeline-tick__label {
+  position: absolute;
+  right: calc(100% + var(--space-xs));
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Part mark · clickable diamond on the rule. Size is small so a
+ * dense cluster of years (2023–2025) still reads as distinct
+ * diamonds rather than a solid bar. Overlaps in clustered years
+ * are intentional — the visual density IS the signal that "many
+ * edits landed that year." */
+.timeline-mark {
+  all: unset;
+  position: absolute;
+  left: -5px;
+  transform: translateY(-50%);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 10px;
+  z-index: 1;
+  transition: transform var(--dur-fast) var(--ease-drafting);
+}
+
+.timeline-mark__shape {
+  display: block;
+  width: 8px;
+  height: 8px;
+  background: var(--color-surface);
+  border: var(--rule-strong) solid var(--color-ink);
+  transform: rotate(45deg);
+  transition:
+    background-color var(--dur-fast) var(--ease-drafting),
+    border-color var(--dur-fast) var(--ease-drafting);
+}
+
+.timeline-mark:hover .timeline-mark__shape,
+.timeline-mark:focus-visible .timeline-mark__shape {
+  background: var(--color-ink);
+}
+
+.timeline-mark:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.timeline-mark.is-active .timeline-mark__shape {
+  background: var(--color-accent);
+  border-color: var(--color-accent-ink);
+}
+.timeline-mark.is-active {
+  transform: translateY(-50%) scale(1.15);
+}
+
+/* Mark tooltip · extends RIGHTWARD into the page on hover/focus.
+ * Leader-tab geometry matches the parts-rail tooltip on the opposite
+ * edge — a single stamped plate with a triangular tick pointing back
+ * into the rail. */
+.timeline-mark__tooltip {
+  position: absolute;
+  left: calc(100% + var(--space-sm));
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 2px var(--space-sm);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  border: var(--rule-hair) solid var(--color-ink);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-drafting);
+  z-index: 2;
+  font-size: var(--fs-micro);
+  line-height: 1;
+}
+.timeline-mark__tooltip::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+  border-right-color: var(--color-ink);
+  transform: translateY(-50%);
+}
+.timeline-mark:hover .timeline-mark__tooltip,
+.timeline-mark:focus-visible .timeline-mark__tooltip {
+  opacity: 1;
+}
+.timeline-mark__tooltip-year {
+  letter-spacing: 0.04em;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+.timeline-mark__tooltip-sep {
+  color: var(--color-accent);
+  opacity: 0.55;
+  padding: 0 1px;
+}
+.timeline-mark__tooltip-id {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-surface);
+  font-variant-numeric: tabular-nums;
+}
+.timeline-mark__tooltip-title {
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  color: var(--color-surface);
+}
+
+/* ─── RIGHT GUTTER · parts index rail ────────────────────────────── */
+
+.parts-rail {
+  position: fixed;
+  top: calc(var(--sticky-head-h) + var(--space-md));
+  bottom: var(--space-xl);
+  right: var(--gutter-edge);
+  width: var(--gutter-w);
+  z-index: 12;
+  display: grid;
+  /* head · list (grows) · foot (legend hint slot) */
+  grid-template-rows: auto 1fr auto;
+  background: color-mix(in oklch, var(--color-surface) 88%, transparent);
+  border-left: var(--rule-hair) solid var(--color-rule);
+  border-right: var(--rule-hair) solid var(--color-rule);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  transition: opacity var(--dur-fast) var(--ease-drafting);
+}
+
+.parts-rail__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-sm) 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.parts-rail__key {
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.parts-rail__count {
+  font-size: var(--fs-sm);
+  letter-spacing: var(--tracking-wide);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.parts-rail__list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-xs) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  /* No overflow on the list · `overflow-y: auto` combined with
+   * `overflow-x: visible` computes to `overflow-x: auto`, which
+   * clips the leftward-extending hover tooltips. 19 parts + 3
+   * group dividers + header + footer fit in ~560px, which is
+   * below any supported desktop viewport height (rail is hidden
+   * below 900px viewport width anyway). On very short viewports,
+   * the rail gracefully truncates at its `bottom: var(--space-xl)`
+   * edge — but tooltips on visible rows stay visible. */
+  min-height: 0;
+}
+
+.parts-rail__group {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Group divider · horizontal dashed rule with a small number chip
+ * centred on it. The rail is too narrow for a full "GROUP · 00"
+ * string (the full stamp lives in the main sheet); here we just carry
+ * the two-digit group number so the reader picks up "this is a new
+ * section" without needing to re-read the label. */
+.parts-rail__group-label {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: var(--space-xs) var(--space-xs);
+  /* dashed rule runs behind the chip across the full rail width */
+}
+.parts-rail__group-label::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 0;
+  border-top: var(--rule-hair) dashed var(--color-rule-soft);
+}
+.parts-rail__group-code {
+  position: relative;
+  z-index: 1;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  padding: 1px 6px;
+  border: var(--rule-hair) solid var(--color-rule);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.parts-rail__parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.parts-rail__item {
+  list-style: none;
+  display: block;
+}
+
+/* The button · carries both the default ID stamp and (positioned
+ * absolutely) the side-tab tooltip that reveals on hover/focus. */
+.parts-rail__btn {
+  all: unset;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  margin: 0 var(--space-xs);
+  padding: 2px 0;
+  cursor: pointer;
+  color: var(--color-ink);
+  background: transparent;
+  border: var(--rule-hair) solid transparent;
+  transition:
+    background-color var(--dur-fast) var(--ease-drafting),
+    color var(--dur-fast) var(--ease-drafting),
+    border-color var(--dur-fast) var(--ease-drafting);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+}
+
+.parts-rail__btn:hover,
+.parts-rail__btn:focus-visible {
+  background: var(--color-surface-raised);
+  border-color: var(--color-rule-soft);
+  color: var(--color-ink);
+}
+.parts-rail__btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.parts-rail__btn.is-active {
+  background: var(--color-accent);
+  color: var(--color-surface);
+  border-color: var(--color-accent-ink);
+}
+
+.parts-rail__id {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+/* Side-tab tooltip · absolutely positioned, extends LEFTWARD from the
+ * rail when the button is hovered or focused. Row height stays
+ * constant; the tab protrudes over the page content at the same
+ * vertical centre. */
+.parts-rail__tooltip {
+  position: absolute;
+  right: calc(100% + var(--space-sm));
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 2px var(--space-sm);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-drafting);
+  z-index: 1;
+  border: var(--rule-hair) solid var(--color-ink);
+}
+/* Little triangular tick pointing into the rail — drafting leader
+ * vocabulary, not a speech-bubble tail. */
+.parts-rail__tooltip::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+  border-left-color: var(--color-ink);
+  transform: translateY(-50%);
+}
+
+.parts-rail__btn:hover .parts-rail__tooltip,
+.parts-rail__btn:focus-visible .parts-rail__tooltip {
+  opacity: 1;
+}
+
+.parts-rail__tooltip-code {
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  color: var(--color-accent);
+}
+.parts-rail__tooltip-title {
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+/* ─── STICKY HEAD · title-block echo on scroll ───────────────────── */
+
+.sticky-head {
+  position: fixed;
+  top: 0;
+  /* Span the full width between the two gutters (or full width below
+   * the breakpoint where gutters disappear). */
+  left: calc(var(--gutter-edge) + var(--gutter-w));
+  right: calc(var(--gutter-edge) + var(--gutter-w));
+  z-index: 14;
+  min-height: var(--sticky-head-h);
+  background: color-mix(in oklch, var(--color-surface) 92%, transparent);
+  border-bottom: var(--rule-strong) solid var(--color-ink);
+  transform: translateY(-100%);
+  transition: transform var(--dur-base) var(--ease-drafting);
+  pointer-events: none;
+}
+.sticky-head.is-shown {
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.sticky-head__inner {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: var(--space-xl);
+  padding: var(--space-sm) var(--space-lg);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.sticky-head__left {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sticky-head__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.sticky-head__stamp {
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  color: var(--color-surface);
+  background: var(--color-ink);
+  padding: 2px var(--space-sm);
+  border: var(--rule-hair) solid var(--color-ink);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.sticky-head__stamp--muted {
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  border-color: var(--color-rule);
+}
+
+.sticky-head__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sticky-head__title--muted {
+  color: var(--color-ink-muted);
+  font-size: var(--fs-micro);
+}
+
+.sticky-head__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.sticky-head__meta {
+  white-space: nowrap;
+}
+.sticky-head__dot {
+  opacity: 0.45;
+}
+
+/* ─── RAIL FOOTER · legend hint ───────────────────────────────────
+ *
+ * Previously floated as a standalone `position: fixed` button, which
+ * landed over the main sheet on content-width viewports. Now lives
+ * inside the parts-rail's footer slot — margin apparatus, not
+ * chrome-over-drawing. On narrow viewports where the rail is
+ * hidden, the `?` key still opens the legend; a visible affordance
+ * for mobile is not currently provided. */
+
+.parts-rail__foot {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.parts-rail__legend {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  background: var(--color-surface);
+  border: var(--rule-hair) solid var(--color-rule);
+  color: var(--color-ink-muted);
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-drafting),
+    background-color var(--dur-fast) var(--ease-drafting),
+    border-color var(--dur-fast) var(--ease-drafting);
+}
+.parts-rail__legend:hover,
+.parts-rail__legend:focus-visible {
+  color: var(--color-surface);
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+}
+.parts-rail__legend:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.parts-rail__legend-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 12px;
+  height: 12px;
+  padding: 0 2px;
+  background: var(--color-ink);
+  color: var(--color-surface);
+  border: var(--rule-hair) solid var(--color-ink);
+  line-height: 1;
+}
+.parts-rail__legend:hover .parts-rail__legend-key,
+.parts-rail__legend:focus-visible .parts-rail__legend-key {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.parts-rail__legend-label {
+  color: inherit;
+}
+
+/* ─── KEY LEGEND · stamped plate overlay ─────────────────────────── */
+
+.key-legend {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xl);
+}
+.key-legend__backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--color-ink) 48%, transparent);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  animation: legend-backdrop-in var(--dur-fast) var(--ease-drafting);
+}
+@keyframes legend-backdrop-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.key-legend__plate {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 100%);
+  background: var(--color-surface);
+  border: var(--rule-strong) solid var(--color-ink);
+  box-shadow: 6px 6px 0 0 var(--color-ink);
+  padding: var(--space-lg) var(--space-xl) var(--space-xl);
+  display: grid;
+  gap: var(--space-lg);
+  font-family: var(--font-display);
+  color: var(--color-ink);
+  animation: legend-plate-in var(--dur-base) var(--ease-out-quint);
+}
+@keyframes legend-plate-in {
+  from { transform: translateY(6px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+.key-legend__mark {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  color: var(--color-ink);
+}
+.key-legend__mark--tl {
+  top: -3px; left: -3px;
+  border-top: var(--rule-strong) solid currentColor;
+  border-left: var(--rule-strong) solid currentColor;
+}
+.key-legend__mark--tr {
+  top: -3px; right: -3px;
+  border-top: var(--rule-strong) solid currentColor;
+  border-right: var(--rule-strong) solid currentColor;
+}
+.key-legend__mark--bl {
+  bottom: -3px; left: -3px;
+  border-bottom: var(--rule-strong) solid currentColor;
+  border-left: var(--rule-strong) solid currentColor;
+}
+.key-legend__mark--br {
+  bottom: -3px; right: -3px;
+  border-bottom: var(--rule-strong) solid currentColor;
+  border-right: var(--rule-strong) solid currentColor;
+}
+
+.key-legend__head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-md);
+  padding-bottom: var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.key-legend__stamp {
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  color: var(--color-surface);
+  background: var(--color-ink);
+  padding: 2px var(--space-sm);
+  border: var(--rule-hair) solid var(--color-ink);
+}
+.key-legend__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 400;
+  letter-spacing: var(--tracking-tight);
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+.key-legend__close {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-drafting),
+    color var(--dur-fast) var(--ease-drafting);
+}
+.key-legend__close:hover,
+.key-legend__close:focus-visible {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+.key-legend__close:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.key-legend__list {
+  margin: 0;
+  display: grid;
+  gap: var(--space-sm);
+}
+.key-legend__row {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  align-items: baseline;
+  gap: var(--space-lg);
+}
+.key-legend__keys {
+  margin: 0;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.key-legend__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  background: var(--color-surface-sunken);
+  border: var(--rule-hair) solid var(--color-rule);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+.key-legend__def {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  color: var(--color-ink);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * Responsive
+ * ═══════════════════════════════════════════════════════════════════ */
+
+/* Tablet · hide the left timeline gutter (decorative, lowest priority),
+ * keep the parts rail, compress the sticky head. */
+@media (max-width: 1200px) {
+  .timeline-gutter { display: none; }
+  .sticky-head {
+    left: calc(var(--gutter-edge) + var(--gutter-w));
+  }
+}
+
+/* Small tablet / large phone · hide the parts rail and sticky head.
+ * The sheet becomes a single vertical column without margin
+ * apparatus. The legend is surfaced as a compact floating `?`
+ * affordance in the bottom-right safe area so keyboard-less users
+ * can still discover the shortcut sheet. */
+@media (max-width: 900px) {
+  .parts-rail { display: none; }
+  .sticky-head { display: none; }
+}
+
+/* Mobile legend fob · shown only when the rail's footer hint is
+ * hidden. Small, monospaced, stamped-plate vocabulary — not a
+ * floating action button. Kept deliberately modest: it's a
+ * discovery affordance, not a primary control. */
+.legend-fob {
+  display: none;
+}
+@media (max-width: 900px) {
+  .legend-fob {
+    all: unset;
+    display: inline-flex;
+    position: fixed;
+    right: var(--space-lg);
+    bottom: var(--space-lg);
+    z-index: 13;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: var(--color-surface);
+    border: var(--rule-hair) solid var(--color-rule);
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: var(--fs-sm);
+    cursor: pointer;
+    transition:
+      color var(--dur-fast) var(--ease-drafting),
+      background-color var(--dur-fast) var(--ease-drafting),
+      border-color var(--dur-fast) var(--ease-drafting);
+  }
+  .legend-fob:hover,
+  .legend-fob:focus-visible {
+    color: var(--color-surface);
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+  }
+  .legend-fob:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+  .tower-sheet.has-detail ~ .legend-fob {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-drafting);
+  }
+}
+
+/* Reduced motion · drop transforms, keep visibility toggles. */
+@media (prefers-reduced-motion: reduce) {
+  .sticky-head {
+    transition: opacity var(--dur-fast) linear;
+    transform: none;
+    opacity: 0;
+  }
+  .sticky-head.is-shown { opacity: 1; }
+  .key-legend__plate,
+  .key-legend__backdrop { animation: none; }
+}

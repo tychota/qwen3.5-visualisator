@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "design:check": "npx --yes impeccable src",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@fontsource/iosevka": "^5.2.5",

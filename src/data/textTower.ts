@@ -44,6 +44,14 @@ export type PaperRef = { title: string; url?: string };
  *                  (e.g. dense SwiGLU FFN, replaced by MoE). Stamped as such. */
 export type StepPresence = "in-model" | "baseline-ref";
 
+/* Visual weight tier · drives whether the block renders as a full
+ * exploded stage (balloon + glyph + sizing dim-line + caption) or as a
+ * slim ID row. The critique flagged that 19 equally-chromed blocks
+ * read as a catalogue; tiering gives load-bearing concepts (attention,
+ * MoE router, RoPE) visual priority over plumbing (norms, residuals,
+ * sampling). Default = primary; mark only the plumbing ones. */
+export type Tier = "primary" | "plumbing";
+
 export type ArchStep = {
   id: string;
   year: string;
@@ -56,6 +64,7 @@ export type ArchStep = {
   group: StepGroup;
   lane?: DecoderLane;
   presence?: StepPresence;
+  tier?: Tier;
   /* compact quantitative annotation rendered next to the schematic dim line. */
   sizing?: { detail?: string; share?: string };
   glyph: GlyphId;
@@ -252,6 +261,7 @@ export const ARCH_STEPS: ArchStep[] = [
   },
   {
     id: "03",
+    tier: "plumbing",
     year: "2019 · 2020",
     code: "RMS",
     title: "RMSNorm · pre-norm",
@@ -379,6 +389,7 @@ export const ARCH_STEPS: ArchStep[] = [
   },
   {
     id: "06",
+    tier: "plumbing",
     year: "2023 · 2024",
     code: "QKN",
     title: "Q / K normalisation",
@@ -626,6 +637,7 @@ export const ARCH_STEPS: ArchStep[] = [
   },
   {
     id: "11b",
+    tier: "plumbing",
     year: "2024 · 2025",
     code: "ZRM",
     title: "Zero-centred RMSNorm",
@@ -704,6 +716,7 @@ export const ARCH_STEPS: ArchStep[] = [
   /* ═════ GROUP · HEAD ══════════════════════════════════════════ */
   {
     id: "H1",
+    tier: "plumbing",
     year: "2019 · 2025",
     code: "FIN",
     title: "Final RMSNorm",
@@ -813,6 +826,7 @@ export const ARCH_STEPS: ArchStep[] = [
   },
   {
     id: "H4",
+    tier: "plumbing",
     year: "2019 · 2023",
     code: "SMP",
     title: "Token sampling",

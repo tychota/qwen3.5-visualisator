@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Pre-push regression guard.
+#
+# Runs the impeccable design-linter against `src/` so a push that
+# introduces generic AI-slop patterns (gradient text, side-stripe
+# borders, glassmorphism, identical card grids, etc.) is caught
+# before the change lands on the remote.
+#
+# Activate once per clone:
+#   git config core.hooksPath .githooks
+# or: `npm run hooks:install` (defined in package.json).
+
+set -euo pipefail
+
+printf '\n[pre-push] running impeccable design check…\n'
+if ! npx --yes --quiet impeccable src; then
+  printf '\n[pre-push] impeccable found design-quality issues. '
+  printf 'Fix them or bypass with `git push --no-verify`.\n'
+  exit 1
+fi
+
+printf '\n[pre-push] running tsc…\n'
+if ! npm run --silent typecheck; then
+  printf '\n[pre-push] typecheck failed.\n'
+  exit 1
+fi
+
+printf '\n[pre-push] all checks passed.\n'

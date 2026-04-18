@@ -1,8 +1,33 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import type { ArchStep } from "../data/textTower";
+import { type ArchStep } from "../data/textTower";
 import { Stamp } from "./Stamp";
 import { Glyph } from "./glyphs";
 import { CodeHL } from "./CodeHL";
+
+const KIND_LABEL: Record<ArchStep["kind"], string> = {
+  baseline: "Baseline",
+  edit: "Innovation",
+  polish: "Polish",
+  system: "System",
+  dropped: "Dropped",
+};
+
+/* Build the panel's stamp-line content from a part's metadata.
+ *
+ * Grammar per the site's stamp vocabulary: `·` separates semantic
+ * fields (ID · CODE · YEAR · KIND). The structural `|` division
+ * between ID and CODE on the main-sheet stage stamp lives inside
+ * its own field and isn't echoed here — the panel flattens
+ * everything to one stamped breadcrumb line.
+ *
+ * The earlier `EDIT · N/11` ordinal slot was removed: it added
+ * false precision nobody read, crowded plumbing rows, and its
+ * categorical signal is now carried by the KIND field (which
+ * labels the eleven innovation-kind parts as `Innovation`). */
+function buildDetailStamp(step: ArchStep): string {
+  const parts = [step.id, step.code, step.year, KIND_LABEL[step.kind]];
+  return parts.join(" · ");
+}
 
 /* Render prose with `backtick`-quoted spans promoted to inline-code
  * chips so identifiers, types, and short formulas stand out from the
@@ -25,14 +50,6 @@ type DetailPanelProps = {
   step: ArchStep | null;
   onClose: () => void;
   onSelect: (id: string) => void;
-};
-
-const KIND_LABEL: Record<ArchStep["kind"], string> = {
-  baseline: "Baseline",
-  edit: "Edit",
-  polish: "Polish",
-  system: "System",
-  dropped: "Dropped",
 };
 
 export function DetailPanel({ step, onClose, onSelect }: DetailPanelProps) {
@@ -83,17 +100,15 @@ export function DetailPanel({ step, onClose, onSelect }: DetailPanelProps) {
         <div
           className={`detail__inner ${hasOverflow && !atBottom ? "has-more" : ""}`}
         >
-          {/* ─── sticky head ────────────────────────────────────── */}
+          {/* ─── sticky head ──────────────────────────────────────
+           * Single stamp carries the full breadcrumb. Grammar: ID · CODE
+           * · EDIT · N/11 · YEAR · KIND, with `·` as the semantic
+           * separator throughout. Edit-number slot only renders for
+           * edit-tier parts (see buildDetailStamp above). */}
           <header className="detail__head">
             <div className="detail__stampline">
               <Stamp variant="solid" size="sm">
-                § {step.id}
-              </Stamp>
-              <Stamp variant="ghost" size="sm">
-                {step.year}
-              </Stamp>
-              <Stamp variant="ghost" size="sm">
-                {KIND_LABEL[step.kind]}
+                {buildDetailStamp(step)}
               </Stamp>
             </div>
             <button
@@ -237,7 +252,7 @@ export function DetailPanel({ step, onClose, onSelect }: DetailPanelProps) {
                       className="detail__chip"
                       onClick={() => onSelect(id)}
                     >
-                      § {id} →
+                      {id} →
                     </button>
                   ))}
                 </div>

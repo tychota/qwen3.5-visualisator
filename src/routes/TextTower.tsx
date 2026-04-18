@@ -6,10 +6,28 @@ import {
   type StepGroup,
 } from "../data/textTower";
 import { PartStage } from "../components/PartStage";
+import { PlumbingRow } from "../components/PlumbingRow";
 import { DetailPanel } from "../components/DetailPanel";
 import { Stamp } from "../components/Stamp";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { PartsIndex } from "../components/PartsIndex";
+import { StickyHeader } from "../components/StickyHeader";
+import { TimelineGutter } from "../components/TimelineGutter";
+import { KeyLegend } from "../components/KeyLegend";
+import { useActivePart } from "../hooks/useActivePart";
 import "./TextTower.css";
+import "../components/Navigation.css";
+
+/* Lane metadata · echoed by the sticky title-block on scroll. Codes
+ * match the `<SubBand>` headers below so the two stay in lockstep. */
+const LANE_META: Record<DecoderLane, { code: string; title: string }> = {
+  pre:      { code: "LANE · A",  title: "Pre-norm · common" },
+  linear:   { code: "LANE · B1", title: "Linear-attention lane" },
+  full:     { code: "LANE · B2", title: "Full-attention lane" },
+  dispatch: { code: "LANE · C",  title: "Per-layer dispatch" },
+  ffn:      { code: "LANE · D",  title: "MoE · feed-forward branch" },
+  polish:   { code: "LANE · E",  title: "Polish" },
+};
 
 const GROUP_META: Record<
   StepGroup,
@@ -25,7 +43,7 @@ const GROUP_META: Record<
     code: "GROUP · 01 × N",
     title: "Decoder block",
     lede:
-      "Repeated 48×. Two mixers (linear or full attention), two norms, one MoE. The eleven edits that made 2017 attention into Qwen3.5 live here.",
+      "Repeated 48×. Two mixers (linear or full attention), two norms, one MoE. Open any part to see how its innovation advanced the 2017 baseline.",
   },
   head: {
     code: "GROUP · 02",
@@ -53,12 +71,43 @@ function writeHashStep(id: string | null): void {
 
 export function TextTower() {
   const [selected, setSelected] = useState<string | null>(readHashStep);
+  const [legendOpen, setLegendOpen] = useState(false);
 
   useEffect(() => {
     const h = () => setSelected(readHashStep());
     window.addEventListener("hashchange", h);
     return () => window.removeEventListener("hashchange", h);
   }, []);
+
+  const stepIds = useMemo(() => ARCH_STEPS.map((s) => s.id), []);
+  const activeId = useActivePart(stepIds);
+  const activeStep = useMemo<ArchStep | null>(
+    () => ARCH_STEPS.find((s) => s.id === activeId) ?? null,
+    [activeId],
+  );
+
+  /* Native smooth-scroll with a margin accounted for via CSS
+   * (`scroll-margin-top` on `.stage`). Kept deliberately native — a
+   * hand-rolled tween invariably overshoots and jars the blueprint
+   * stillness the page commits to. */
+  const scrollToStep = useCallback((id: string) => {
+    const el = document.querySelector<HTMLElement>(
+      `[data-step="${CSS.escape(id)}"]`,
+    );
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
+  const scrollToGroup = useCallback((g: StepGroup) => {
+    const el = document.querySelector<HTMLElement>(`#group-${g}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
+  const onRailJump = useCallback(
+    (id: string) => {
+      scrollToStep(id);
+    },
+    [scrollToStep],
+  );
 
   const onSelect = useCallback((id: string) => {
     setSelected((cur) => {
@@ -78,8 +127,9 @@ export function TextTower() {
 
   /* Keyboard navigation along the tower.
    *   ArrowDown / ArrowUp  — move selection by one step (wraps at ends)
-   *   Enter / Space        — re-select current (no-op if nothing selected)
-   *   Escape is handled inside DetailPanel.
+   *   1 / 2 / 3            — jump to group: embed / decoder / head
+   *   ?                    — toggle keyboard legend
+   *   Escape               — close legend (detail panel handles its own)
    * Disabled when focus is inside a text input so "/" search etc. don't
    * collide once implemented. */
   useEffect(() => {
@@ -87,6 +137,27 @@ export function TextTower() {
       const tgt = e.target as HTMLElement | null;
       if (tgt && /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName)) return;
       if (tgt?.isContentEditable) return;
+
+      /* Modifier-prefixed combos belong to the browser / OS. Stay out. */
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === "Escape" && legendOpen) {
+        e.preventDefault();
+        setLegendOpen(false);
+        return;
+      }
+      if (e.key === "?" || (e.shiftKey && e.key === "/")) {
+        e.preventDefault();
+        setLegendOpen((v) => !v);
+        return;
+      }
+      if (e.key === "1" || e.key === "2" || e.key === "3") {
+        e.preventDefault();
+        const g: StepGroup =
+          e.key === "1" ? "embed" : e.key === "2" ? "decoder" : "head";
+        scrollToGroup(g);
+        return;
+      }
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
       e.preventDefault();
       const ids = ARCH_STEPS.map((s) => s.id);
@@ -98,7 +169,7 @@ export function TextTower() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [selected, selectOnly]);
+  }, [selected, selectOnly, legendOpen, scrollToGroup]);
 
   const selectedStep = useMemo<ArchStep | null>(
     () => ARCH_STEPS.find((s) => s.id === selected) ?? null,
@@ -119,6 +190,27 @@ export function TextTower() {
     ];
   }, []);
 
+  /* Short codes for the rail divider — the full `GROUP · 00` string
+   * (~85px at 10px mono) overflows the 64px rail. The rail reader
+   * already has the part IDs for context; a two-digit group tag is
+   * enough to read as a section break. */
+  const groupCodes = useMemo<Record<StepGroup, string>>(
+    () => ({
+      embed: "00",
+      decoder: "01",
+      head: "02",
+    }),
+    [],
+  );
+  const groupInfo = useMemo<Record<StepGroup, { code: string; title: string }>>(
+    () => ({
+      embed: { code: GROUP_META.embed.code, title: GROUP_META.embed.title },
+      decoder: { code: GROUP_META.decoder.code, title: GROUP_META.decoder.title },
+      head: { code: GROUP_META.head.code, title: GROUP_META.head.title },
+    }),
+    [],
+  );
+
   const totals = useMemo(() => {
     const years = ARCH_STEPS.flatMap((s) =>
       s.year
@@ -126,9 +218,13 @@ export function TextTower() {
         .map((v) => parseInt(v, 10))
         .filter((n) => !Number.isNaN(n)),
     );
+    const spanStart = Math.min(...years);
+    const spanEnd = Math.max(...years);
     return {
       parts: ARCH_STEPS.length,
-      span: `${Math.min(...years)}–${Math.max(...years)}`,
+      span: `${spanStart}–${spanEnd}`,
+      spanStart,
+      spanEnd,
     };
   }, []);
 
@@ -150,16 +246,33 @@ export function TextTower() {
   let globalIndex = 0;
   const nextIdx = () => globalIndex++;
 
-  const renderStage = (step: ArchStep) => (
-    <div className="tower__stage-wrap" key={step.id}>
-      <PartStage
-        step={step}
-        index={nextIdx()}
-        selected={selected === step.id}
-        onSelect={onSelect}
-      />
-    </div>
-  );
+  const renderStage = (step: ArchStep) => {
+    /* Tier branch: plumbing parts (norms, sampling) render as slim rows
+     * so the load-bearing concepts visually dominate the tower. The
+     * balloon-index is only spent on primary stages — plumbing rows
+     * don't consume a number. */
+    if (step.tier === "plumbing") {
+      return (
+        <div className="tower__stage-wrap" key={step.id}>
+          <PlumbingRow
+            step={step}
+            selected={selected === step.id}
+            onSelect={onSelect}
+          />
+        </div>
+      );
+    }
+    return (
+      <div className="tower__stage-wrap" key={step.id}>
+        <PartStage
+          step={step}
+          index={nextIdx()}
+          selected={selected === step.id}
+          onSelect={onSelect}
+        />
+      </div>
+    );
+  };
 
   const SubGap = () => <FlowArrow length={44} />;
 
@@ -233,7 +346,11 @@ export function TextTower() {
             gi < groups.length - 1 ? groups[gi + 1].key : null;
           return (
             <div key={g.key}>
-              <div className="group" data-group={g.key}>
+              <div
+                className="group"
+                data-group={g.key}
+                id={`group-${g.key}`}
+              >
                 {/* bracket corner marks · framing the group */}
                 <span
                   className="group__mark group__mark--tl"
@@ -341,12 +458,20 @@ export function TextTower() {
                     const isLastInGroup = i === g.steps.length - 1;
                     return (
                       <div className="tower__stage-wrap" key={step.id}>
-                        <PartStage
-                          step={step}
-                          index={nextIdx()}
-                          selected={selected === step.id}
-                          onSelect={onSelect}
-                        />
+                        {step.tier === "plumbing" ? (
+                          <PlumbingRow
+                            step={step}
+                            selected={selected === step.id}
+                            onSelect={onSelect}
+                          />
+                        ) : (
+                          <PartStage
+                            step={step}
+                            index={nextIdx()}
+                            selected={selected === step.id}
+                            onSelect={onSelect}
+                          />
+                        )}
                         {!isLastInGroup ? <SubGap /> : null}
                       </div>
                     );
@@ -429,6 +554,43 @@ export function TextTower() {
         onSelect={selectOnly}
       />
     </div>
+
+    {/* Navigation chrome · siblings of `.tower-sheet` so the
+     * `.has-detail ~ X` CSS rules in Navigation.css can dim them when
+     * the detail panel opens. Order doesn't matter for fixed-position
+     * layout, but the sibling relationship does. */}
+    <TimelineGutter
+      steps={ARCH_STEPS}
+      spanStart={totals.spanStart}
+      spanEnd={totals.spanEnd}
+      active={activeId}
+      onJump={onRailJump}
+    />
+    <PartsIndex
+      steps={ARCH_STEPS}
+      groupCodes={groupCodes}
+      active={activeId}
+      onJump={onRailJump}
+      onOpenLegend={() => setLegendOpen(true)}
+    />
+    <StickyHeader
+      active={activeStep}
+      groups={groupInfo}
+      lanes={LANE_META}
+    />
+    <button
+      type="button"
+      className="legend-fob"
+      onClick={() => setLegendOpen(true)}
+      aria-haspopup="dialog"
+      aria-label="Open keyboard legend"
+    >
+      ?
+    </button>
+    <KeyLegend
+      open={legendOpen}
+      onClose={() => setLegendOpen(false)}
+    />
 
     {/* Credit line · deliberately OUTSIDE the sheet, beneath the
      * registration corner marks, set in dim ink so it reads as

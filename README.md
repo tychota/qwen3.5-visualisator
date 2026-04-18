@@ -26,3 +26,13 @@ The dev server opens on http://localhost:5173.
 
 Design rationale and brand context live in `.impeccable.md` at the
 project root.
+
+The repo ships with an `impeccable` linter hook that runs on `git
+push` to catch AI-slop regressions (gradient text, side-stripe
+card borders, glassmorphism, etc.). Activate once per clone:
+
+```sh
+npm run hooks:install
+```
+
+Run it manually any time with `npm run design:check`.

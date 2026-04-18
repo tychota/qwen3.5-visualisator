@@ -15,14 +15,34 @@
   gap: var(--space-3xl);
 }
 
-/* When the detail is open we pad the right edge so the panel never
- * covers the axis of the diagram on wide screens. No transform — the
- * panel is truly position:fixed and must not be trapped in a
- * transformed containing block. */
+/* When the detail panel is open we pad the right edge so the
+ * position:fixed panel never covers sheet content. No transform on
+ * the sheet — the panel must not be trapped in a transformed
+ * containing block.
+ *
+ * Math: panel is 560px wide with a 16px right edge, so it extends
+ * 576px leftward from the viewport right. Content-right-edge must
+ * sit at least that far from the viewport right, plus a drafting
+ * breathing gap. The previous `min(620px, 42vw)` fell short on
+ * viewports narrower than ~1400px — 42vw at 1200px is 504px, so
+ * content overlapped the panel by ~72px.
+ *
+ * `max(min(620, 42vw), 560 + edge + breathing)` floors the padding
+ * at the panel's extent; the fluid term still wins on wide
+ * viewports where the sheet's max-width buffer already protects
+ * content. */
 .tower-sheet.has-detail {
-  padding-right: min(620px, 42vw);
+  padding-right: max(
+    min(620px, 42vw),
+    calc(560px + var(--space-lg) + var(--space-md))
+  );
 }
 @media (max-width: 900px) {
+  /* Below 900px the detail panel becomes full-viewport (see
+   * `.detail` media rule further down) so the tower underneath is
+   * entirely obscured — no padding reservation is needed, and
+   * leaving it at the fluid minimum keeps the sheet usable when
+   * the panel is closed again. */
   .tower-sheet.has-detail {
     padding-right: clamp(var(--space-xl), 4vw, var(--space-3xl));
   }
@@ -388,6 +408,23 @@
     text-align: right;
     max-width: 52ch;
   }
+
+  /* When the detail panel is open we give up the right-pinned lede
+   * layout — even with the reduced-width sheet, a right-aligned
+   * element in the 1fr column sits flush against the reduced
+   * content-right edge, which is now closer to the panel. Flowing
+   * the lede back to a left-aligned full-width row reliably clears
+   * the panel and also gives the lede its natural reading rhythm
+   * (left-to-right, below the title) while the reader is focused on
+   * a detail panel anyway. 36ch wrap ensures the column is narrower
+   * than the worst-case content width at ~950px viewport. */
+  .tower-sheet.has-detail .group__lede {
+    grid-column: 1 / -1;
+    justify-self: start;
+    text-align: left;
+    max-width: 36ch;
+    padding-top: var(--space-xs);
+  }
 }
 
 
@@ -725,6 +762,168 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
+ * PLUMBING ROW — slim one-line rendering for scaffolding parts
+ *
+ * Replaces the full stage card for norms and sampling. The row is ~36px
+ * tall and carries just enough vocabulary (ID stamp, code pill, title,
+ * EST. field) to read as "this part exists, here's what it is" without
+ * pulling the reader's full attention. Primary parts flank plumbing
+ * rows on all sides — the tower gains visual rhythm from the size
+ * contrast alone, no color change required. The brick-red dim hue is
+ * reserved for engineering dimensions; plumbing stays ink-muted.
+ * ═══════════════════════════════════════════════════════════════════ */
+
+.plumbing {
+  position: relative;
+  display: block;
+  scroll-margin-top: calc(var(--sticky-head-h) + var(--space-md));
+  background: color-mix(
+    in oklch,
+    var(--color-surface-sunken) 60%,
+    transparent
+  );
+  border: var(--rule-hair) solid var(--color-rule-soft);
+  /* A smaller footprint than the primary stage inset — symmetric so
+   * the row reads as a single beam across the sheet column. */
+  margin: var(--space-xs) 0;
+  isolation: isolate;
+}
+
+.plumbing__btn {
+  all: unset;
+  display: grid;
+  /* id · code · title(1fr) · year */
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  min-height: 36px;
+  cursor: pointer;
+  color: var(--color-ink);
+  transition:
+    background-color var(--dur-fast) var(--ease-drafting),
+    color var(--dur-fast) var(--ease-drafting);
+  box-sizing: border-box;
+}
+
+.plumbing__btn:hover {
+  background: var(--color-surface-raised);
+}
+
+.plumbing__btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* ID · left-most stamp, same vocabulary as the primary stage stamp
+ * line so the reader's eye reads both "the ID" across tiers. */
+.plumbing__id {
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-surface);
+  background: var(--color-ink);
+  padding: 2px var(--space-sm);
+  border: var(--rule-hair) solid var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+/* CODE · the short technical handle (RMS, QKN, FIN) in a stamp-weight
+ * monospace. Sits beside the ID with a hair of air between, mirroring
+ * the primary stage's `STAMP · YEAR` head. */
+.plumbing__code {
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+/* TITLE · body-weight, left-aligned, claims the flex fill so the row
+ * visually grows with its content. */
+.plumbing__title {
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  color: var(--color-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* EST · the same year field the primary stage carries as
+ * `.stage__year`, styled identically for continuity. */
+.plumbing__year {
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+  justify-self: end;
+  opacity: 0.75;
+}
+
+/* Selected state · matches the primary stage's selection vocabulary
+ * (ink wash + ochre rail on the inside-left edge). Kept more subdued
+ * because the row is small and a heavy fill would dominate. */
+.plumbing.is-selected {
+  background: color-mix(
+    in oklch,
+    var(--color-ink) 7%,
+    var(--color-surface-raised)
+  );
+  border: var(--rule-strong) solid var(--color-ink);
+  box-shadow: inset 3px 0 0 0 var(--color-accent);
+}
+.plumbing.is-selected .plumbing__title {
+  color: var(--color-accent-ink);
+}
+
+/* Baseline-ref plumbing · same dashed-hatch treatment the primary
+ * stage uses for superseded parts. No plumbing is currently marked
+ * baseline-ref, but the rule is cheap and keeps the tier-vocabulary
+ * consistent. */
+.plumbing--ref .plumbing__btn {
+  outline: var(--rule-hair) dashed var(--color-accent);
+  outline-offset: -6px;
+}
+.plumbing--ref .plumbing__title {
+  color: var(--color-ink-muted);
+}
+
+/* Narrow viewport · stack code on row 1, title on row 2.
+ * ID and year remain as the outer rails spanning both rows. */
+@media (max-width: 640px) {
+  .plumbing__btn {
+    grid-template-columns: auto 1fr auto;
+    row-gap: 2px;
+  }
+  .plumbing__code {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .plumbing__title {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: var(--fs-micro);
+  }
+  .plumbing__id {
+    grid-row: 1 / span 2;
+  }
+  .plumbing__year {
+    grid-row: 1 / span 2;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
  * DECODER · sub-bands & diverge-converge layout
  * ═══════════════════════════════════════════════════════════════════ */
 
@@ -795,6 +994,16 @@
 }
 @media (max-width: 980px) {
   .decoder-diverge {
+    grid-template-columns: 1fr;
+  }
+}
+/* With the detail panel open, the effective sheet width shrinks by
+ * ~600px (padding reservation). The side-by-side lane layout needs
+ * at least ~540px of column to keep the internal diagrams legible;
+ * collapse to a single-column stack earlier when the panel is
+ * claiming the right side. */
+@media (max-width: 1100px) {
+  .tower-sheet.has-detail .decoder-diverge {
     grid-template-columns: 1fr;
   }
 }
@@ -1652,5 +1861,54 @@
   .tower-sheet,
   .detail {
     transition: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * Margin apparatus · gutter reservation + sticky-offset
+ *
+ * The navigation chrome (PartsIndex right, TimelineGutter left) is
+ * position:fixed. On viewports narrower than sheet-width + 2·gutter,
+ * the sheet edges would overlap the gutters. We reserve that space at
+ * the tower-sheet padding-inline so content never slides under a
+ * gutter. Also: `scroll-margin-top` on stages so native
+ * `scrollIntoView` clears the sticky title-block echo.
+ * ═══════════════════════════════════════════════════════════════════ */
+
+.stage {
+  /* Clear sticky head (56px) + a line of breathing. Applies whenever
+   * a programmatic scroll or anchor lands on a stage; native smooth
+   * scroll respects this automatically, no JS math required. */
+  scroll-margin-top: calc(var(--sticky-head-h) + var(--space-md));
+}
+
+@media (min-width: 901px) {
+  .tower-sheet,
+  .sheet-credit {
+    /* Reserve both gutters. Uses `max()` so the existing fluid padding
+     * still wins on very wide viewports where the gutters sit outside
+     * the 1440px sheet boundary anyway.
+     *
+     * `.sheet-credit` lives OUTSIDE `.tower-sheet` as a sibling — it
+     * has its own max-width/margin-auto centering — so it needs the
+     * same reservation or its text runs under the parts-rail at the
+     * bottom of the page. */
+    padding-inline: max(
+      clamp(var(--space-xl), 4vw, var(--space-3xl)),
+      calc(var(--gutter-edge) + var(--gutter-w) + var(--space-lg))
+    );
+  }
+  /* detail-panel-open already commands padding-right; left side
+   * keeps its gutter reservation because the timeline rail stays
+   * visible while the detail panel is open… except the sibling
+   * selector in Navigation.css dims it. Padding stays so layout
+   * doesn't reflow as the rail fades. */
+}
+
+/* Below 1201px the left gutter is hidden; relax left padding. */
+@media (max-width: 1200px) and (min-width: 901px) {
+  .tower-sheet,
+  .sheet-credit {
+    padding-left: clamp(var(--space-xl), 4vw, var(--space-3xl));
   }
 }
