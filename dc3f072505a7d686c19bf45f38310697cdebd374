@@ -1,0 +1,51 @@
+src/components/PlumbingRow.tsx
+  e1aa42f21e8ed3e2 1-55
+src/hooks/useActivePart.ts
+  e1aa42f21e8ed3e2 1-54
+src/components/StickyHeader.tsx
+  e1aa42f21e8ed3e2 1-90
+src/components/Navigation.css
+  e1aa42f21e8ed3e2 1-854
+src/components/DetailPanel.tsx
+  e1aa42f21e8ed3e2 2,7-31,103-107,111,255
+README.md
+  e1aa42f21e8ed3e2 29-38
+.githooks/pre-push
+  e1aa42f21e8ed3e2 1-28
+package.json
+  e1aa42f21e8ed3e2 10-12
+src/data/textTower.ts
+  e1aa42f21e8ed3e2 47-54,67,264,392,640,719,829
+src/routes/TextTower.tsx
+  e1aa42f21e8ed3e2 9,13-17,19-30,46,74,82-111,130-132,140-160,172,193-213,221-222,225-227,249-275,349-353,461-474,558-594
+src/components/KeyLegend.tsx
+  e1aa42f21e8ed3e2 1-99
+src/components/PartsIndex.tsx
+  e1aa42f21e8ed3e2 1-107
+src/components/TimelineGutter.tsx
+  e1aa42f21e8ed3e2 1-131
+src/routes/TextTower.css
+  e1aa42f21e8ed3e2 18-33,35-38,41-45,411-427,764-925,1000-1009,1866-1914
+src/components/PartStage.tsx
+  e1aa42f21e8ed3e2 68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.0",
+  "base_commit_sha": "dc3f072505a7d686c19bf45f38310697cdebd374",
+  "prompts": {
+    "e1aa42f21e8ed3e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d5c3b9ea-1340-456e-b7da-cbc80acf30a9",
+        "model": "claude-opus-4-7"
+      },
+      "human_author": "Tycho Tatitscheff",
+      "messages": [],
+      "total_additions": 2415,
+      "total_deletions": 497,
+      "accepted_lines": 1927,
+      "overriden_lines": 0
+    }
+  }
+}
